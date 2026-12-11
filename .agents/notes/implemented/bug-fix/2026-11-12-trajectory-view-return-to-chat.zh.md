@@ -24,4 +24,4 @@ dshc 隐藏了会话头部的界面元素，使对话直接从 transcript（文�
 
 ## 影响
 
-头部只在 Chat 之外重新出现，因此日常使用中以 transcript 为先的布局保持不变。今后注册到 `conversation.view` 的任何视图都可以通过同一组标签页进入和离开，无需修改头部。
+头部只在 Chat 之外重新出现，因此日常使用中以 transcript 为先的布局保持不变。由于 Chat 下不渲染标签页，今后注册到 `conversation.view` 的视图仍需要从 Chat 进入的独立入口控件，就像 Trajectory 有工具行的检查控件那样。该视图激活后，同一组标签页无需修改头部即可回到 Chat。

@@ -24,4 +24,4 @@ dshc hides the session header chrome so the conversation starts at the transcrip
 
 ## Consequences
 
-The header reappears only outside Chat, so the transcript-first layout is unchanged for ordinary use. Any future view registered on `conversation.view` is reachable and leavable through the same tabs without header changes.
+The header reappears only outside Chat, so the transcript-first layout is unchanged for ordinary use. Because Chat renders no tabs, a future view registered on `conversation.view` still needs its own entry control from Chat, as Trajectory has the tool row's inspect control. Once it is active, the same tabs return to Chat without header changes.

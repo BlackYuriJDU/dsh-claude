@@ -197,4 +197,26 @@ describe('ui-projects host', () => {
       rmSync(dir, { recursive: true, force: true })
     }
   })
+
+  it('defaults the knowledge cap when restarted through the bare callback without config', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-projects-bare-'))
+    try {
+      writeFileSync(join(dir, 'guide.md'), 'bare guide body')
+      const ctx = new Context()
+      await ctx.plugin(MemorySettings).await()
+      await ctx.plugin(SystemPrompt, { persona: '' })
+      ctx.provide('workspaceRegistry', registryOf([{ id: 'ws', path: dir }]))
+      // A Loader entry replacement reuses the bare callback: no Config schema, no config.
+      const fiber = ctx.plugin((scope: Context) => { apply(scope, undefined as unknown as Config) })
+      await fiber.await()
+      await ctx.settings.update(settingsNamespace(PROJECTS_SETTINGS_NAMESPACE), {
+        projects: { ws: { files: [{ id: 'g', name: 'guide.md', path: join(dir, 'guide.md') }] } },
+      })
+      const assembly = await ctx.systemPrompt.assemble({ agent: agentFor(session('bare', dir)) })
+      expect(assembly.contexts.find(c => c.name === PROJECT_CONTEXT)?.text).toContain('bare guide body')
+      await fiber.dispose()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
 })

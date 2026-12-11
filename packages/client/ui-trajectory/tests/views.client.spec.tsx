@@ -392,6 +392,25 @@ describe('view switching in ConversationRoot', () => {
     expect(b.loadOlder).not.toHaveBeenCalled()
   })
 
+  it('wires the view tabs as a keyboard tab widget with an associated panel', async () => {
+    const b = await bench()
+    const view = mount(b.slots)
+    showView('trajectory')
+    const trajectory = screen.getByRole('tab', { name: 'Trajectory' })
+    const chat = screen.getByRole('tab', { name: 'Chat' })
+    // Roving focus: only the selected tab is in the tab order.
+    expect(trajectory.getAttribute('tabindex')).toBe('0')
+    expect(chat.getAttribute('tabindex')).toBe('-1')
+    const panel = screen.getByRole('tabpanel')
+    expect(trajectory.getAttribute('aria-controls')).toBe(panel.id)
+    expect(panel.getAttribute('aria-labelledby')).toBe(trajectory.id)
+    // An arrow key moves to the other tab and selects it, returning to Chat.
+    fireEvent.keyDown(trajectory, { key: 'ArrowLeft' })
+    expect(screen.getByTestId('chat-body')).toBeTruthy()
+    expect(screen.queryAllByRole('tab')).toHaveLength(0)
+    expect(view.container.querySelector('[role="tabpanel"]')).toBeNull()
+  })
+
   it('labels the trajectory tab in the active locale', async () => {
     const b = await bench()
     const labelOf = () => tabsOf(b.slots).find(tab => tab.id === 'trajectory')?.label

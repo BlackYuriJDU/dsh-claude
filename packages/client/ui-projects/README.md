@@ -4,7 +4,7 @@ English | [中文](README.zh.md)
 
 Projects plugin: per-workspace instructions and knowledge files. The Node half registers the durable `ui-projects` settings namespace, keyed by workspace id, and contributes the `project:content` prompt context (order 3). At each prompt assembly the context resolves the session's immutable cwd to the registered workspace whose path contains it (the longest matching path prefix wins) and renders that project's instructions and knowledge files. The browser half adds a **Projects** section to Settings with one card per workspace: an instructions text area and a knowledge-file list whose entries are picked through the Host.
 
-Knowledge files are read synchronously at assembly time because prompt context providers are synchronous. Each file contributes at most `knowledgeFileMaxChars` characters (`Config`, default 20,000, a positive integer); a longer file is truncated with a marker, and an unreadable file contributes a one-line notice instead of failing the request.
+Knowledge files are read synchronously at assembly time because prompt context providers are synchronous. Each file's text is capped at `knowledgeFileMaxChars` characters (`Config`, default 20,000, a positive integer); the file heading and, for a longer file, a truncation marker come on top of that cap, and an unreadable file contributes a one-line notice instead of failing the request.
 
 Limitation: the Host offers only a directory picker (`pickDirectory()`), so the Settings section cannot select a regular file. A picked entry is a directory, and prompt assembly renders the read-failure notice for it instead of file contents until a Host file picker exists.
 
@@ -30,7 +30,7 @@ Knowledge files attached to this project:
 
 #### Token effect
 
-Proportional to the project's content: the instructions plus up to `knowledgeFileMaxChars` characters per knowledge file. Requests while the project content and files are unchanged add nothing new.
+Proportional to the project's content: the instructions plus up to `knowledgeFileMaxChars` characters of text per knowledge file, with its heading and any truncation marker. No new snapshot is appended while the complete runtime-context snapshot is unchanged and still retained; editing another context, such as the owner's memories, appends the snapshot again with the project content.
 
 #### KV Cache effect
 

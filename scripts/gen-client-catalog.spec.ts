@@ -131,7 +131,12 @@ describe('client slot projection', () => {
     expect(entries.find(entry => entry.key === 'demo.seat')?.declaredBy)
       .toContain("an entry in 'demo.parent' (client-demo)")
     expect(entries.find(entry => entry.key === 'demo.parent')?.declaredBy)
-      .toContain('built in')
+      .toBe('no mounted entry declares it, so slots.inject callbacks for it do not run')
+  })
+
+  it('labels only the runtime-seeded root slot as built in', () => {
+    const [entry] = resolveSlotEntries([declaration({ key: 'root' })], [], OWNER_TYPES, kits)
+    expect(entry?.declaredBy).toBe('the runtime itself (built in; always present)')
   })
 
   it('reports an open keyed domain and the keys already taken', () => {

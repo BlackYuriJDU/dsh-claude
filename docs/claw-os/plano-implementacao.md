@@ -29,8 +29,8 @@
 - As citações **já têm** fontes normalizadas no `presentationMeta` do `web_search`; falta o renderer e a convenção `[n]`.
 - Os tokens de motion **já existem** (`--ds-transition-duration*`, `--ds-ease-in-out`); falta padronizar e aplicar.
 - O raciocínio recolhível e a busca de conversas **já existem**.
-- **Bug novo:** o botão "inspecionar" de uma ferramenta leva à visão Trajectory, e não há como voltar ao chat (as abas foram escondidas).
-- **CI morto:** os jobs principais pedem runners enterprise do upstream e nunca rodaram no fork.
+- **Bug da Trajectory (corrigido na 0.6.2):** o botão "inspecionar" de uma ferramenta levava à visão Trajectory sem caminho de volta; agora as abas aparecem fora do Chat.
+- **CI do fork (corrigido na 0.6.1):** os jobs principais pediam runners enterprise do upstream; agora caem em `ubuntu-latest` e `windows-latest`.
 
 ---
 
@@ -39,7 +39,7 @@
 | Área | Estado | Evidência |
 |---|---|---|
 | Baseline | ✅ verde depois da Onda 0.5 | `relatorios/onda-0.5.md` |
-| CI no GitHub | ❌ os jobs `static`, `coverage` e `snapshots` pedem `dsh-ubuntu-24-04-16core`, que não existe no fork; ficam 24h na fila e são cancelados | `.github/workflows/ci.yml:41-46`; run `41825535638` |
+| CI no GitHub | ✅ os jobs `static`, `coverage` e `snapshots` usam `vars.DSH_CI_LINUX_RUNNER` com `ubuntu-latest` como padrão (0.6.1) | `.github/workflows/ci.yml:41-45` |
 | Responsivo | 🟡 gaveta não modal abaixo de 1024px, com scrim, Escape e foco; sem layout de celular (composer, alvos de toque, teclado virtual) | `ui-layout/src/client/AppFrame.tsx:111-183`; nota `2026-09-17-dshc-compact-navigation` |
 | Motion | 🟡 tokens existem; `prefers-reduced-motion` já é tratado em ~20 folhas | `ui-theme/src/styles/*.css` |
 | Tema | 🟡 só escuro; o tipo `ThemePreference` aceita só `'dark'` | `ui-theme/src/theme-settings.ts`; commit `5d0e5c76c` |
@@ -49,7 +49,7 @@
 | Busca de conversas | ✅ título + conteúdo via Host (`session.search`) | `ui-workspace/src/client/WorkspaceBrowser.tsx` |
 | Artifacts | 🟡 modal que lista arquivos produzidos (`ui-handoff`); sem objeto, preview ou versão | `ui-handoff/README.md` |
 | Painel lateral | ❌ o layout só declara `sidebar`, `conversation` e `shell.overlay` | `ui-layout/src/client/index.ts:33-74` |
-| Visão Trajectory | 🐞 alcançável pelo botão "inspecionar" e sem caminho de volta | `ui-conversation/src/client/skeleton/ConversationSession.tsx` (`hideChrome = true`), `apply.ts:390` |
+| Visão Trajectory | ✅ alcançável pelo botão "inspecionar"; as abas aparecem fora do Chat e levam de volta (0.6.2) | `ui-conversation/src/client/skeleton/ConversationSession.tsx` |
 | Marca | ❌ "DSH Claude" na UI e na identidade do modelo | `relatorios/onda-0.md`, Lista 1 |
 | Sandbox | ❌ `danger-full-access` por padrão | `packages/bundle/base/cordis.patch.yml:176` |
 
@@ -187,6 +187,7 @@ Cada item: **o quê → onde → como → por quê → testes → pronto quando*
 **1.2 · PR "sandbox-default"**
 - **Onde:** `packages/bundle/base/cordis.patch.yml:166-205` e `apps/cli/reference/README.md` (+ zh).
 - **Como:** voltar `mode` para `DSH_PERMISSION_MODE ?? 'workspace-write'`; tabela de presets `read-only`, `workspace-write` (padrão) e `danger-full-access` com `approval: ask`. O `RiskConfirmation` do `PermissionSelect` já pede confirmação para o acesso total. O gate de comandos destrutivos (`danger.ts`) continua.
+- **Pré-requisito:** os controles de D3 já estão nos perfis bwrap e Seatbelt (`packages/sandbox/sandbox-local/src/profiles.ts`): credenciais do home cobertas e rede cortada em todo modo confinado, com testes em `packages/sandbox/sandbox-local/tests/local.spec.ts`. Ainda faltam no degrau Landlock e no runner de ACL do Windows; esta tarefa só cumpre D3 nesses hosts depois deles, ou documentando a lacuna no `apps/cli/reference/README.md`.
 - **Por quê:** S1 (exfiltração sem comando destrutivo).
 - **Testes:** `apps/web/tests/permission-policy-context.e2e.ts`, `shipped-composition.e2e.ts`, snapshots de permissão e uma Agent Note que reverte a decisão do `156bc55e8` (nota nova com link, conforme a regra das Agent Notes).
 

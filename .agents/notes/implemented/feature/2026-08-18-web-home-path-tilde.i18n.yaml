@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-08-18-web-home-path-tilde.md
-2026-08-18-web-home-path-tilde.md: 777b9211369357fa914e3750f7c5df81d75ba3a5
-2026-08-18-web-home-path-tilde.zh.md: ae4f680344e2e7b04c47222d7db46c44181d1a09
+2026-08-18-web-home-path-tilde.md: 1077e7a10e3bd995f3126b2a65ce7c886718183c
+2026-08-18-web-home-path-tilde.zh.md: e7d83cda625e59df28512fbe2b69a9d39ce62324

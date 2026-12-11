@@ -81,7 +81,7 @@ Descartadas na segunda passada: a elevação 4 "menor" que a 3 (escolha plausív
 - As Figuras 1 e 2 são artes da Anthropic: não entram no repositório nem nas docs.
 - A paleta central é a de marca da Anthropic (o PDF cita `anthropics/skills/brand-guidelines`).
 - A ilustração "traço gestual sobre campo coral" é assinatura da Anthropic e fica proibida.
-- As fontes abertas sugeridas (Newsreader, Inter, JetBrains Mono) são OFL. O claw-os usa Fraunces como display, para não repetir a substituta da Copernicus.
+- As fontes abertas sugeridas (Newsreader, Inter, JetBrains Mono) são OFL. A escolha planejada para o display do claw-os é a Fraunces, para não repetir a substituta da Copernicus. O tema ainda usa a Cormorant Garamond (`packages/client/ui-theme/src/styles/claude-design.css`), e a troca está na Onda 2 do plano.
 
 ## 6. Adotado no plano
 Ver [plano-implementacao.md](../plano-implementacao.md) §3.2, §3.3, §3.7 e Onda 2.

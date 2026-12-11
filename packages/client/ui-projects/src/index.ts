@@ -174,6 +174,10 @@ export function workspacePathFor(cwd: string, paths: readonly string[]): string 
  * @param config - validated plugin config.
  */
 export function apply(ctx: Context, config: Config): void {
+  // A Loader entry replacement can restart this plugin through its bare
+  // callback with no validated config, so validate and default it here.
+  // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- the bare restart callback passes no config at runtime.
+  const { knowledgeFileMaxChars } = Config(config as Config | undefined)
   ctx.inject(['settings'], (settingsCtx) => {
     settingsCtx.settings.register(
       settingsNamespace(PROJECTS_SETTINGS_NAMESPACE),
@@ -197,7 +201,7 @@ export function apply(ctx: Context, config: Config): void {
         if (workspace === undefined) return ''
         const section = settings.get(settingsNamespace(PROJECTS_SETTINGS_NAMESPACE)) as ProjectsSettings | undefined
         const entry = section?.projects?.[workspace.id]
-        return projectContextText(entry, config.knowledgeFileMaxChars)
+        return projectContextText(entry, knowledgeFileMaxChars)
       },
     })
   })
