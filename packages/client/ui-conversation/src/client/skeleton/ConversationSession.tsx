@@ -17,6 +17,9 @@ export type ConversationSessionHeaderProps = ConversationSessionHeaderSlotProps
 
 const DEFAULT_VIEW_ID = 'chat'
 
+/** The composer editor that receives focus when the keyboard returns to Chat. */
+const COMPOSER_FOCUS_SELECTOR = '[data-composer-card] textarea'
+
 /** Element id of one view tab, unique per Session so two mounted Sessions never collide. */
 function viewTabId(sessionId: string, viewId: string): string {
   return `${sessionId}-view-tab-${viewId}`
@@ -91,7 +94,16 @@ export function ConversationSessionHeader({
     event.preventDefault()
     const target = tabs[next] as ViewTab
     actions.setView(target.id)
-    tabRefs.current.get(target.id)?.focus()
+    if (target.id !== DEFAULT_VIEW_ID) {
+      tabRefs.current.get(target.id)?.focus()
+      return
+    }
+    // Chat renders no tabs, so the focused tab is about to unmount. Hand
+    // focus to the composer once Chat has committed.
+    const owner = event.currentTarget.ownerDocument
+    requestAnimationFrame(() => {
+      owner.querySelector<HTMLElement>(COMPOSER_FOCUS_SELECTOR)?.focus()
+    })
   }
   return (
     <header className={css.header}>

@@ -9,7 +9,7 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement, type ComponentProps, type FC, type ReactNode } from 'react'
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
@@ -404,11 +404,24 @@ describe('view switching in ConversationRoot', () => {
     const panel = screen.getByRole('tabpanel')
     expect(trajectory.getAttribute('aria-controls')).toBe(panel.id)
     expect(panel.getAttribute('aria-labelledby')).toBe(trajectory.id)
-    // An arrow key moves to the other tab and selects it, returning to Chat.
-    fireEvent.keyDown(trajectory, { key: 'ArrowLeft' })
-    expect(screen.getByTestId('chat-body')).toBeTruthy()
-    expect(screen.queryAllByRole('tab')).toHaveLength(0)
-    expect(view.container.querySelector('[role="tabpanel"]')).toBeNull()
+    // A stand-in composer: the real one lives in the input bar, outside this bench.
+    const composer = document.createElement('div')
+    composer.setAttribute('data-composer-card', '')
+    const editor = document.createElement('textarea')
+    composer.append(editor)
+    document.body.append(composer)
+    try {
+      // An arrow key moves to the other tab and selects it, returning to Chat.
+      trajectory.focus()
+      fireEvent.keyDown(trajectory, { key: 'ArrowLeft' })
+      expect(screen.getByTestId('chat-body')).toBeTruthy()
+      expect(screen.queryAllByRole('tab')).toHaveLength(0)
+      expect(view.container.querySelector('[role="tabpanel"]')).toBeNull()
+      // The tabs unmount on Chat, so focus moves to the composer instead of being lost.
+      await waitFor(() => { expect(document.activeElement).toBe(editor) })
+    } finally {
+      composer.remove()
+    }
   })
 
   it('labels the trajectory tab in the active locale', async () => {

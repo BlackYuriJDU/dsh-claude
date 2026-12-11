@@ -37,10 +37,10 @@ export const DEFAULT_KNOWLEDGE_FILE_MAX_CHARS = 20000
 /** The projects plugin config. */
 export interface Config {
   /**
-   * Cap on one knowledge file's contributed characters. Files are read whole
-   * and truncated to this budget so a large attachment cannot blow up the
-   * prompt; the cap is per file, applied after UTF-8 decoding on a character
-   * boundary.
+   * Cap on one knowledge file's text characters. Files are read whole and
+   * truncated to this budget so a large attachment cannot blow up the prompt;
+   * the cap is per file, applied after UTF-8 decoding on a character
+   * boundary. The file heading and any truncation marker come on top of it.
    */
   knowledgeFileMaxChars: number
 }

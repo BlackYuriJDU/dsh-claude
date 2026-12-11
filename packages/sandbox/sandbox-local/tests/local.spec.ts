@@ -94,17 +94,31 @@ describe('profile dialects', () => {
     expect(args).not.toContain('/home/u/.ssh')
   })
 
-  it('hiddenCredentialPaths returns only existing credential dirs and files, never symlinks', () => {
-    const home = mkdtempSync(join(tmpdir(), 'dsh-cred-home-'))
+  it('hiddenCredentialPaths returns existing credential dirs and files, deduplicated by resolved path', () => {
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-cred-home-')))
     mkdirSync(join(home, '.ssh'))
     mkdirSync(join(home, '.config', 'gh'), { recursive: true })
     writeFileSync(join(home, '.netrc'), 'machine example.com\n')
     symlinkSync(join(home, '.netrc'), join(home, '.npmrc'))
+    symlinkSync(join(home, 'missing'), join(home, '.pypirc'))
     expect(hiddenCredentialPaths(home)).toEqual([
       { path: join(home, '.ssh'), kind: 'dir' },
       { path: join(home, '.config', 'gh'), kind: 'dir' },
       { path: join(home, '.netrc'), kind: 'file' },
     ])
+  })
+
+  it('hiddenCredentialPaths hides a symlinked credential entry at its target', () => {
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-cred-link-')))
+    mkdirSync(join(home, 'keys'))
+    symlinkSync(join(home, 'keys'), join(home, '.ssh'))
+    expect(hiddenCredentialPaths(home)).toEqual([{ path: join(home, 'keys'), kind: 'dir' }])
+  })
+
+  it('bwrap treats a workspace named like ..work inside a credential dir as contained', () => {
+    const hidden = [{ path: '/home/u/.ssh', kind: 'dir' as const }]
+    const args = bwrapProfileArgs({ mode: 'workspace-write', workspaceRoot: '/home/u/.ssh/..work' }, hidden)
+    expect(args).not.toContain('/home/u/.ssh')
   })
 
   it('landlock read-only: readable tree plus a writable /dev/null, nothing else', () => {
@@ -119,6 +133,15 @@ describe('profile dialects', () => {
 
   it('seatbelt read-only: allow-default with every file write denied except the /dev/null literal', () => {
     expect(seatbeltProfileArgs(RO, HOME)).toEqual(['-p', `${SEATBELT_RO_PROFILE} ${SEATBELT_CONFINEMENT}`])
+  })
+
+  it('seatbelt also denies the target of a symlinked credential entry', () => {
+    const home = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-cred-sb-')))
+    mkdirSync(join(home, 'keys'))
+    symlinkSync(join(home, 'keys'), join(home, '.ssh'))
+    const profile = seatbeltProfileArgs(RO, home)[1] as string
+    expect(profile).toContain(`(subpath "${join(home, '.ssh')}")`)
+    expect(profile).toContain(`(subpath "${join(home, 'keys')}")`)
   })
 
   it('seatbelt denies credential reads and outbound IP traffic', () => {

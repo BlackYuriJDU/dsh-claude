@@ -4,9 +4,9 @@
  * @module @deepseek-ai/dsh-sandbox-local/profiles
  */
 
-import { lstatSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join, relative, isAbsolute } from 'node:path'
+import { join, relative, isAbsolute, sep } from 'node:path'
 import { grantArgs as landlockGrantArgs } from '@deepseek-ai/node-addon-landlock-run'
 import { writableRoots } from '@deepseek-ai/dsh-sandbox'
 import type { SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
@@ -40,32 +40,44 @@ export interface HiddenPath {
 }
 
 /**
- * Resolve which {@link CREDENTIAL_HOME_PATHS} exist under `home`. bwrap can
- * only mount over an existing target, so missing entries are skipped.
- * Symlinks are skipped too: mounting over one would follow it to a target
- * outside the credential list.
+ * Resolve which {@link CREDENTIAL_HOME_PATHS} exist under `home`, by their
+ * resolved location. bwrap can only mount over an existing target, so
+ * missing and dangling entries are skipped. A symlinked entry (say `~/.ssh`
+ * pointing at `~/keys`) is hidden at its target, because the read-only root
+ * bind would otherwise expose the target under its own name.
  * @param home - home directory to resolve against.
- * @returns the existing credential directories and files.
+ * @returns the existing credential directories and files, resolved and deduplicated.
  */
 export function hiddenCredentialPaths(home: string = homedir()): HiddenPath[] {
-  const hidden: HiddenPath[] = []
+  const hidden = new Map<string, HiddenPath>()
   for (const entry of CREDENTIAL_HOME_PATHS) {
-    const path = join(home, entry)
+    let path: string
     try {
-      const stat = lstatSync(path)
-      if (stat.isDirectory()) hidden.push({ path, kind: 'dir' })
-      else if (stat.isFile()) hidden.push({ path, kind: 'file' })
+      path = realpathSync(join(home, entry))
     } catch {
-      // Absent: nothing to hide.
+      continue // Absent or dangling: nothing to hide.
     }
+    const stat = statSync(path)
+    if (stat.isDirectory()) hidden.set(path, { path, kind: 'dir' })
+    else if (stat.isFile()) hidden.set(path, { path, kind: 'file' })
   }
-  return hidden
+  return [...hidden.values()]
 }
 
-/** True when `child` is `parent` or lies beneath it. */
+/** Resolve a path through its symlinks, or keep it as spelled when it does not exist. */
+function resolvedPath(path: string): string {
+  try {
+    return realpathSync(path)
+  } catch {
+    return path
+  }
+}
+
+/** True when `child` is `parent` or lies beneath it, judged by whole path segments. */
 function isWithin(parent: string, child: string): boolean {
   const rel = relative(parent, child)
-  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+  if (rel === '') return true
+  return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel)
 }
 
 /**
@@ -86,8 +98,9 @@ export function bwrapProfileArgs(policy: SandboxPolicy, hidden: readonly HiddenP
     args.push('--tmpfs', '/tmp')
     args.push('--bind', policy.workspaceRoot, policy.workspaceRoot)
   }
+  const workspace = resolvedPath(policy.workspaceRoot)
   for (const { path, kind } of hidden) {
-    if (isWithin(path, policy.workspaceRoot)) continue
+    if (isWithin(path, workspace)) continue
     if (kind === 'dir') args.push('--tmpfs', path)
     else args.push('--ro-bind', '/dev/null', path)
   }
@@ -132,9 +145,13 @@ export function seatbeltProfileArgs(policy: SandboxPolicy, home: string = homedi
   if (roots.length > 0) {
     forms.push(`(allow file-write* ${roots.map(root => `(subpath ${sbplString(root)})`).join(' ')})`)
   }
-  const credentials = CREDENTIAL_HOME_PATHS
-    .map(entry => join(home, entry))
-    .filter(path => !isWithin(path, policy.workspaceRoot))
+  // Seatbelt matches resolved paths, so deny both the spelled entry and the
+  // target a symlinked entry resolves to.
+  const workspace = resolvedPath(policy.workspaceRoot)
+  const credentials = [...new Set(CREDENTIAL_HOME_PATHS.flatMap((entry) => {
+    const spelled = join(home, entry)
+    return [spelled, resolvedPath(spelled)]
+  }))].filter(path => !isWithin(path, workspace))
   if (credentials.length > 0) {
     forms.push(`(deny file-read* ${credentials.map(path => `(subpath ${sbplString(path)})`).join(' ')})`)
   }
