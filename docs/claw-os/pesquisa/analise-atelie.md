@@ -49,16 +49,16 @@ São 24 seções:
 | # | Conflito |
 |---|---|
 | B1 | Os primitivos `#FAF9F5`, `#141413`, `#D97757` e `#A9583E` são a marca da Anthropic, contra a meta de identidade própria |
-| B2 | Breakpoints xs/sm × mobile ≤ 600px e `SIDEBAR_AUTO_COLLAPSE = 1024` (`ui-layout/src/client/columns.ts`) |
+| B2 | Breakpoints xs/sm × mobile ≤ 600px e `SIDEBAR_AUTO_COLLAPSE = 1024` ([`ui-layout/src/client/columns.ts`](../../../packages/client/ui-layout/src/client/columns.ts)) |
 | B3 | Sidebar recolhida em 64–72px × `SIDEBAR_COLLAPSED = 56` |
 | B4 | Motion 100/160/240 × 120/200/320 da primeira versão do plano (o plano adotou os valores do PDF) |
-| B5 | O foco do PDF (outline azul de 2px) × o anel coral a 15% do repo, que dá **1,16:1** e falha WCAG 1.4.11 (`claude-design.css`) |
+| B5 | O foco do PDF (outline azul de 2px) × o anel coral a 15% do repo, que dá **1,16:1** e falha WCAG 1.4.11 ([`claude-design.css`](../../../packages/client/ui-theme/src/styles/claude-design.css)) |
 | B6 | Display serifado em 400 × 500 no repo |
-| B7 | `[data-theme]` e `--bg-*` × `body[data-ds-dark-theme]` e `--dsw-alias-*` (`docs/web-styling.md`) |
+| B7 | `[data-theme]` e `--bg-*` × `body[data-ds-dark-theme]` e `--dsw-alias-*` ([`docs/web-styling.md`](../../web-styling.md)) |
 | B8 | As "alternativas licenciadas" (Copernicus, Tiempos, Styrene, Söhne) são proprietárias e são as fontes da Anthropic |
 | B9 | O perfil "MCP App" (§7.24) vale para apps dentro do Claude, não para um host como o claw-os |
 | B10 | Escala tipográfica 12/14/16/18/20/24/30 × 12/13/14/16/20/28/40 da primeira versão do plano (o plano adotou a do PDF) |
-| B11 | `packages/client/AGENTS.md` (linhas 111 e 148) diz "Product copy is Chinese" × pt-BR (PDF e D7) |
+| B11 | [`packages/client/AGENTS.md`](../../../packages/client/AGENTS.md) (linhas 111 e 148) diz "Product copy is Chinese" × pt-BR (PDF e D7) |
 
 Descartadas na segunda passada: a elevação 4 "menor" que a 3 (escolha plausível para arrasto), a versão 1.1 × 1.2.0 (histórico) e a menção a Tailwind (só alvo de exportação).
 

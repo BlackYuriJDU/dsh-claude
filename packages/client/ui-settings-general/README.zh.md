@@ -26,7 +26,7 @@ The user's standing instructions, written by them in Settings and applying to th
 
 #### Token 影响
 
-一个上下文块：固定引导语加上存储的指令。指令未变化时，请求不会新增任何内容。
+一个上下文块：固定引导语加上存储的指令。只要完整的运行时上下文快照未变化且仍被保留，就不会追加新快照；该快照的任何其他变化（例如经 `locale:response-language` 更换界面语言）都会连同未变化的指令再次追加。
 
 #### KV Cache 影响
 

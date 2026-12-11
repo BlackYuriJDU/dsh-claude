@@ -31,7 +31,7 @@ export type ProjectsSectionComponentProps =
 
 /** Basename of a host path (both separators accepted). */
 function basenameOf(path: string): string {
-  return path.replace(/[/\\]+$/, '').replace(/^.*[/\\]/, '')
+  return path.replace(/[/\\]+$/, '').replace(/^[\s\S]*[/\\]/, '')
 }
 
 /**

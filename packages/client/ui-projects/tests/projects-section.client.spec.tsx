@@ -104,6 +104,17 @@ describe('ProjectsSection', () => {
     expect(written['ws-a']?.files[0]?.path).toBe('/docs/guide.md')
   })
 
+  it('names a picked path by its last segment even when a directory name holds a newline', async () => {
+    const pickFile = vi.fn(() => Promise.resolve('/tmp/a\nb/notes.md'))
+    const { projects, view } = mount({}, [workspace('ws-a', 'Alpha', '/p/a')], pickFile)
+    fireEvent.click(view.getByText(en['knowledge.add']))
+    await vi.waitFor(() => {
+      expect(projects.writes).toHaveLength(1)
+    })
+    const written = projects.writes[0] as Record<string, { files: { name: string; path: string }[] }>
+    expect(written['ws-a']?.files[0]?.name).toBe('notes.md')
+  })
+
   it('removes a knowledge file', () => {
     const { projects, view } = mount(
       { projects: { 'ws-a': { files: [{ id: 'f1', name: 'guide.md', path: '/docs/guide.md' }] } } },

@@ -4,7 +4,7 @@
 >
 > **Para quem:** o dono do projeto (decisões) e o Claude Code (execução, uma onda por sessão).
 >
-> **Regra:** este plano é subordinado ao `CLAUDE.md` do repositório. Todo item cita onde mexer (arquivo, pacote ou slot) e por que aquele é o lugar certo. Nada aqui foi implementado ainda; só a Onda 0.5 foi executada.
+> **Regra:** este plano é subordinado ao `CLAUDE.md` do repositório. Todo item cita onde mexer (arquivo, pacote ou slot) e por que aquele é o lugar certo. Estado: a Onda 0.5 foi executada; da Onda 0.6, o CI do fork (0.6.1) e o bug da Trajectory (0.6.2) estão feitos, as dívidas pequenas (0.6.3) e a cobertura (0.6.4) estão em parte, e a suíte de navegador (0.6.5) está aberta. Da Onda 1 em diante, nada foi implementado. O relatório [`relatorios/onda-0.6.md`](relatorios/onda-0.6.md) tem os commits.
 
 ---
 
@@ -13,7 +13,7 @@
 | Onda | Entrega | Por que nesta ordem | Tamanho |
 |---|---|---|---|
 | **0.5** ✅ | Baseline: typecheck, lint, 37 gates estáticos, build, testes e snapshots sem chave | Sem baseline, nenhuma onda mede nada | feito |
-| **0.6** (nova) | CI que roda no fork, bug da Trajectory, dívidas pequenas, **cobertura de 100%** e **suíte de navegador** | O CI do fork nunca executou os jobs principais; cobertura e `test:web` ainda estão vermelhos | 5 PRs |
+| **0.6** 🟡 | CI que roda no fork ✅, bug da Trajectory ✅, dívidas pequenas (em parte), **cobertura de 100%** (em parte) e **suíte de navegador** (aberta) | Cobertura e `test:web` ainda estão vermelhos | 5 PRs, 2 feitos |
 | **1** | Marca `claw-os` (UI e identidade visível ao modelo) + sandbox `workspace-write` por padrão | Pré-requisito jurídico e de segurança para qualquer distribuição | 2 PRs |
 | **2** | Sistema visual próprio, tema claro + escuro, responsivo de verdade, motion | É a "cara" do produto; a preferência declarada é por boa construção visual | 4 PRs |
 | **3** | Artifacts duráveis (eventos, projeção, tools, nó, painel lateral) | Maior gap funcional; valida a arquitetura de ponta a ponta | 4 PRs |
@@ -208,7 +208,7 @@ Cada item: **o quê → onde → como → por quê → testes → pronto quando*
   3. Alvos de toque ≥ 44px (`@media (pointer: coarse)`).
   4. A coluna de leitura passa a `min(760px, 100vw - 32px)`.
 - **Por quê:** hoje, em 390px, sobram 334px ao lado de um trilho que não ajuda no toque.
-- **Testes:** e2e Playwright em 390×844 e 1280×800 (`apps/web/tests/plan-narrow-viewport.e2e.ts` é o modelo), screenshots de referência e GIF.
+- **Testes:** e2e Playwright em 390×844 e 1280×800 ([`apps/web/tests/plan-control-row.e2e.ts`](../../apps/web/tests/plan-control-row.e2e.ts), com o caso de viewport estreito, é o modelo), screenshots de referência e GIF.
 
 **2.4 · Motion**
 - Padronizar em `ui-theme`: `--dsw-motion-duration-{fast:100ms, base:160ms, enter:240ms, exit:180ms}` e `--dsw-motion-ease-{out, in-out}`, como aliases dos `--ds-transition-*` existentes para não duplicar.
@@ -241,6 +241,7 @@ Cada item: **o quê → onde → como → por quê → testes → pronto quando*
 ### Onda 4: Citações (G2)
 - **4.1** Seção de system prompt no `tool-web` com a convenção `[n]`, numerando as fontes na ordem do resultado da busca do turno.
 - **4.2** Renderer: no markdown do assistente, `[n]` vira um chip clicável com tooltip (título + domínio + favicon), só se `n` existir nas fontes do turno (lidas do `presentationMeta` dos tool results do turno); senão fica como texto. Um rodapé "Fontes" lista as fontes usadas.
+- **4.3** Buscas aninhadas: no modo Code, o `web_search` roda como sub-despacho do `run_code`, e o [`packages/core/tools/src/index.ts`](../../packages/core/tools/src/index.ts) só projeta `presentationMeta` para chamadas sem pai (`exec.parent === undefined`). Sem mudança, as citações dessas buscas ficariam como texto. Registrar as fontes de toda busca, aninhada ou não, num evento de sessão próprio (fonte durável, reconstruível pelo log) e fazer o renderer ler esse registro em vez de só o `presentationMeta`.
 - **Por quê:** paridade com o claude.ai e confiança no resultado.
 
 ### Onda 5: Gráficos (G3)

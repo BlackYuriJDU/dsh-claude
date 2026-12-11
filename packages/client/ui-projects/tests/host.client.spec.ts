@@ -76,6 +76,11 @@ describe('readKnowledge / projectContextText', () => {
       const file = join(dir, 'cap.txt')
       writeFileSync(file, 'abcdefghij')
       expect(readKnowledge({ id: 'c', name: 'cap.txt', path: file }, 4)).toBe('abcd\n[… truncated to 4 characters]')
+      // A cut inside a surrogate pair drops the whole character instead of leaving a lone surrogate.
+      writeFileSync(file, 'a😀b')
+      expect(readKnowledge({ id: 'c', name: 'cap.txt', path: file }, 2)).toBe('a\n[… truncated to 2 characters]')
+      writeFileSync(file, '😀b')
+      expect(readKnowledge({ id: 'c', name: 'cap.txt', path: file }, 1)).toBe('\n[… truncated to 1 characters]')
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

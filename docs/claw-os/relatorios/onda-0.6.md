@@ -30,6 +30,6 @@ Branch `ccr-a6886271-p3qfkp-claw-os` (PR #16), empilhado sobre o PR #15.
 ## Falta na Onda 0.6
 - **0.6.5:** a suíte de navegador (`test:web`). Entre as falhas está o snapshot do preset `minimal`, que ainda espera o prompt antigo.
 - **0.6.3:** o modal de provedor que volta e o modo `?fixture` que não passa do onboarding.
-- **Fixtures pwsh do `test:snapshot`:** o `ubuntu-latest` traz `pwsh`, então os cenários `pwsh-tool-turn` e `persistent-pwsh-tool-turn` passaram a rodar. As fixtures são anteriores à troca "tasks" → "jobs" do upstream e não têm a mensagem de runtime-context do Linux. Regravar exige um `pwsh` local, e o download foi bloqueado nesta sessão.
+- **Fixtures pwsh do `test:snapshot`:** o `ubuntu-latest` traz `pwsh`, então os cenários `pwsh-tool-turn` e `persistent-pwsh-tool-turn` passaram a rodar. O commit `7d7d0a2af` regravou os dois com o texto de jobs e a mensagem de runtime-context do Linux. Na regravação, o resultado do `persistent-pwsh-tool-turn` saiu cortado pelo limite de scrollback, com o texto de inicialização do shell no lugar de `PWSH_OK`; a fixture voltou a esperar `PWSH_OK`. Falta corrigir o executor persistente ou a gravação no Linux; até lá, esse cenário fica vermelho no CI com `pwsh`.
 - **Workflow `e2e`:** falha de propósito sem o secret `DEEPSEEK_API_KEY_EXTERNAL`. Ele precisa ser configurado no repositório.
 - **Opt-out do `doc-typecheck`:** com os dois trechos do guia, a proporção de blocos ignorados está em 49%, e o gate falha acima de 50%. O próximo trecho ilustrativo precisa compilar.

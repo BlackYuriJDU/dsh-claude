@@ -26,7 +26,7 @@ The user's standing instructions, written by them in Settings and applying to th
 
 #### Token effect
 
-One context block: the fixed lead-in plus the stored instructions. Requests while the instructions are unchanged add nothing new.
+One context block: the fixed lead-in plus the stored instructions. No new snapshot is appended while the complete runtime-context snapshot is unchanged and still retained; any other change to that snapshot, such as a new interface language through `locale:response-language`, appends it again with the unchanged instructions.
 
 #### KV Cache effect
 

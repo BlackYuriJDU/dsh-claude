@@ -183,6 +183,19 @@ describe('ContextMeter', () => {
   })
 
   it('folds settled history when the session-stats projection is absent', () => {
+    const settled = [
+      { kind: 'assistant', turn: 1, usage: undefined },
+      { kind: 'assistant', turn: 1, usage: undefined },
+      { kind: 'assistant', turn: 2, usage: undefined },
+    ]
+    const withHistory = ((select: (snapshot: { chat: { legacy: { nodes: readonly unknown[] } } }) => unknown) =>
+      select({ chat: { legacy: { nodes: settled } } })) as unknown as ContextMeterProps['useSession']
+    const view = render(<ContextMeter useSession={withHistory} useProjection={projections({})} t={t} />)
+    fireEvent.click(view.getByRole('button', { name: 'Session' }))
+    expect(view.getByRole('dialog', { name: 'Session' }).textContent).toContain('2 turns · 3 steps')
+  })
+
+  it('renders nothing without settled nodes or the session-stats projection', () => {
     const missingNodes = ((select: (snapshot: { chat: { legacy: { nodes?: readonly unknown[] } } }) => unknown) =>
       select({ chat: { legacy: {} } })) as unknown as ContextMeterProps['useSession']
     const view = render(<ContextMeter useSession={missingNodes} useProjection={projections({})} t={t} />)

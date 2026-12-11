@@ -61,6 +61,8 @@
   z-index: 2;
   flex: none;
   height: 0;
+  /* Lets the floating actions' popups size against the column width. */
+  container-type: inline-size;
 }
 
 .chatActionsInner {

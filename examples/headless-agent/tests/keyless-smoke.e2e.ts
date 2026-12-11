@@ -1,20 +1,37 @@
 import { readFile, readdir } from 'node:fs/promises'
-import { zstdDecompress } from 'node:zlib'
-import { promisify } from 'node:util'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { LOADER_SMOKE_TEST_TIMEOUT_MS, runLoaderSmoke } from '@deepseek-ai/dsh-loader-smoke'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import { createZstdFrameDecoder, scanZstdFrames } from '@deepseek-ai/dsh-session-persistence-jsonl/src/zstd.ts'
 
 const binScript = fileURLToPath(new URL('./fixtures/headless-driver.ts', import.meta.url))
 const configPath = fileURLToPath(new URL('./fixtures/cli.cordis.yml', import.meta.url))
 const tsconfigPath = fileURLToPath(new URL('../../../tsconfig.json', import.meta.url))
-const decompress = promisify(zstdDecompress)
+
+/**
+ * Decode every Zstandard frame of a persisted log, independent of how many
+ * frames the running Node release's one-shot API decodes.
+ * @param compressed - the `.jsonl.zstd` file bytes.
+ * @returns the log's JSONL records, in file order.
+ */
+function persistedRecords(compressed: Buffer): Record<string, unknown>[] {
+  const scan = scanZstdFrames(compressed)
+  expect(scan.tornStart).toBeUndefined()
+  const decoder = createZstdFrameDecoder()
+  const text: string[] = []
+  try {
+    for (const frame of decoder.decode(compressed, scan.frames)) text.push(frame.toString())
+  } finally {
+    decoder.close()
+  }
+  return text.join('').split('\n').filter(line => line !== '').map(line => JSON.parse(line) as Record<string, unknown>)
+}
 
 describe('headless-agent keyless smoke', () => {
   it('boots the real Loader tree, runs a real bash tool round trip, and persists the turn', async () => {
-    let persistedHeader: Record<string, unknown> | undefined
+    let persisted: Record<string, unknown>[] = []
     const { stdout, stderr } = await runLoaderSmoke({
       label: 'headless-agent',
       tempDirPrefix: 'headless-agent-smoke-',
@@ -29,9 +46,8 @@ describe('headless-agent keyless smoke', () => {
         if (relativePath === undefined) return
         const compressed = await readFile(join(cwd, relativePath))
         expect(compressed.subarray(0, 4).toString('hex')).toBe('28b52ffd')
-        // The log is JSONL across several zstd frames; the header is its first line.
-        const [header = ''] = (await decompress(compressed)).toString().split('\n')
-        persistedHeader = JSON.parse(header) as Record<string, unknown>
+        // The log is JSONL across several zstd frames; every record must parse.
+        persisted = persistedRecords(compressed)
       },
     })
     const lines = stdout.trimEnd().split('\n').map(line => JSON.parse(line) as Record<string, unknown>)
@@ -46,6 +62,10 @@ describe('headless-agent keyless smoke', () => {
       usage: { inputTokens: 18, outputTokens: 8, cacheReadTokens: 2, reasoningTokens: 1 },
     })
     expect(String(result?.['output'])).toContain('CLI_TOOL_ROUND_TRIP')
-    expect(persistedHeader).toMatchObject({ type: 'session' })
+    expect(persisted[0]).toMatchObject({ type: 'session' })
+    const persistedText = JSON.stringify(persisted.slice(1))
+    expect(persistedText).toContain('"type":"tool/call"')
+    expect(persistedText).toContain('"type":"tool/result"')
+    expect(persistedText).toContain('CLI_TOOL_ROUND_TRIP')
   }, LOADER_SMOKE_TEST_TIMEOUT_MS)
 })

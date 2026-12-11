@@ -38,17 +38,20 @@
   margin: 0 5px;
 }
 
+/* The trigger floats at the right edge of the conversation column, so the
+   list opens leftward from it and never wider than that column (container
+   width, falling back to the viewport where no container is declared). */
 .menu {
   position: absolute;
   top: calc(100% + 5px);
-  left: 0;
+  right: 0;
   z-index: 100;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 1px;
   width: 336px;
-  max-width: min(400px, calc(100vw - 32px));
+  max-width: min(400px, calc(100cqi - 40px));
   max-height: min(420px, calc(100vh - 140px));
   margin: 0;
   padding: 4px;

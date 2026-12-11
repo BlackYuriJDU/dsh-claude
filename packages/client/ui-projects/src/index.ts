@@ -106,7 +106,11 @@ export function readKnowledge(file: ProjectKnowledgeFile, maxChars: number): str
     return `[Could not read knowledge file "${file.name}" at ${file.path}]`
   }
   if (text.length > maxChars) {
-    return `${text.slice(0, maxChars)}\n[… truncated to ${maxChars} characters]`
+    // Keep a surrogate pair whole: cut before a high surrogate at the boundary.
+    const last = text.charCodeAt(maxChars - 1)
+    const highSurrogate = last >= 0xD800 && last <= 0xDBFF
+    const end = highSurrogate ? maxChars - 1 : maxChars
+    return `${text.slice(0, end)}\n[… truncated to ${maxChars} characters]`
   }
   return text
 }

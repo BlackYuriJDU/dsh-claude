@@ -219,10 +219,11 @@ describe('ProfileRows', () => {
     await act(async () => { fireEvent.change(input, { target: { files: [file] } }) })
     expect(ownerAvatarOf()).toBe('data:image/png;base64,OUT')
 
-    view.rerender(<ProfileRows profile={scope} t={t} />)
     expect(view.container.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,OUT')
     fireEvent.click(screen.getByRole('button', { name: en['profile.avatar.remove'] }))
     expect(ownerAvatarOf()).toBe('')
+    expect(view.container.querySelector('img')).toBeNull()
+    expect(screen.getByText('A')).toBeTruthy()
   })
 
   it('keeps the stored avatar when the picked file cannot be decoded', async () => {

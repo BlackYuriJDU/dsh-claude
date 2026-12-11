@@ -6,7 +6,7 @@ Fontes: os patches `P1-ci-runners`, `P2-mcp-connectors`, `P3-skills-knowledge-wo
 `P2P3` é idêntico byte a byte a P2+P3, e `ALL-P1P2P3` é idêntico a P1+P2+P3. Todos aplicam limpo.
 
 ## 2. P1, CI: aplicado (commit `f7a91e898`)
-- As 4 trocas no `ci.yml` conferem. O `ci-master.yml` só usa os labels enterprise nas matrizes de benchmark manuais. Seus jobs `serial-*` e o `sandbox.yml`, porém, rodam em push para `master`. **Proteja ou apague a branch `master` do fork**, senão um push nela deixa jobs presos na fila.
+- As 4 trocas no `ci.yml` conferem. O `ci-master.yml` só usa os labels enterprise nas matrizes de benchmark manuais. Seus jobs `serial-*` e o `sandbox.yml`, porém, rodam em push para `master`. **Proteger a branch `master` não basta:** um PR mergeado nela ainda dispara os workflows de push, e os jobs self-hosted ficam presos na fila sem os runners. Desative os dois workflows no fork (Actions → [`ci-master.yml`](../../../.github/workflows/ci-master.yml) e [`sandbox.yml`](../../../.github/workflows/sandbox.yml) → Disable workflow) ou acrescente aos jobs self-hosted a condição `if: github.repository != 'BlackYuriJDU/dsh-claude'`, para que eles nem iniciem no fork.
 - **Concorrência no `ubuntu-latest` (4 vCPU, 16 GB em repositório público):**
   - `DSH_GATE_CONCURRENCY: '8'` (static e consumers) e `DSH_COVERAGE_MAX_WORKERS: '6'` sobrecarregam a máquina.
   - Se a primeira execução travar ou ficar sem memória, usar `${{ vars.DSH_GATE_CONCURRENCY || '4' }}` e 4 workers de cobertura.
@@ -17,7 +17,7 @@ Fontes: os patches `P1-ci-runners`, `P2-mcp-connectors`, `P3-skills-knowledge-wo
 
 ## 3. P2, conectores MCP: não aplicar como está
 **Gates com o patch aplicado:**
-- `verify-cordis-config` falha porque os overlays não são registrados. A correção testada é adicionar `...globSync('examples/mcp-connectors/*.cordis.yml', { cwd: root })` em `appOverlayFiles` (`scripts/verify-cordis-config.ts`).
+- `verify-cordis-config` falha porque os overlays não são registrados. A correção testada é adicionar `...globSync('examples/mcp-connectors/*.cordis.yml', { cwd: root })` em `appOverlayFiles` ([`scripts/verify-cordis-config.ts`](../../../scripts/verify-cordis-config.ts)).
 - `verify-translation-pairing` falha: falta o par `README.zh.md` + `README.i18n.yaml`.
 - Os demais gates passam.
 
@@ -48,7 +48,7 @@ Confirmados: versões e licenças (`@playwright/mcp` 0.0.85 Apache-2.0, `@softer
 Confirmados: licenças e commits de `claude-code-security-review` (MIT), `open_deep_research` (MIT) e `knowledge-work-plugins` (Apache-2.0, com `finance`, `legal`, `data` e `engineering`/`skills`); a atribuição do `NOTICE.md` está correta.
 
 ## 5. O estudo "Claude × DSH Claude"
-- "O precedente `mcp-memory` não tem testes" está **errado**: existe `apps/cli/tests/memory-mcp-configs.spec.ts`.
+- "O precedente `mcp-memory` não tem testes" está **errado**: existe [`apps/cli/tests/memory-mcp-configs.spec.ts`](../../../apps/cli/tests/memory-mcp-configs.spec.ts).
 - O "Problema 6" (READMEs ausentes) já foi resolvido na Onda 0.5.
 - `docs/claude-behavior-applied.md` foi movido para `docs/claw-os/pesquisa/`.
 
