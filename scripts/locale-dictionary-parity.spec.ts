@@ -238,6 +238,43 @@ function localeOf(name: string): { locale: 'pt' | 'en'; pair: string } | undefin
   return undefined
 }
 
+/**
+ * Compare every pt dictionary with its en counterpart. A pt dictionary pairs
+ * with the same-file en of its pair key; otherwise with the single sibling-file
+ * en of that key in the same directory.
+ * @param perFile - dictionaries by repo-relative declaring file.
+ * @returns the problems found and how many pairs were compared.
+ */
+function pairProblems(perFile: ReadonlyMap<string, Dictionary[]>): { problems: string[]; comparedPairs: number } {
+  const problems: string[] = []
+  let comparedPairs = 0
+  for (const [rel, dicts] of [...perFile].sort()) {
+    for (const pt of dicts) {
+      const parsed = localeOf(pt.name)
+      if (parsed?.locale !== 'pt') continue
+      const matches = (other: Dictionary): boolean => {
+        const otherParsed = localeOf(other.name)
+        return otherParsed?.locale === 'en' && otherParsed.pair === parsed.pair
+      }
+      let candidates = dicts.filter(matches)
+      if (candidates.length === 0) {
+        candidates = [...perFile]
+          .filter(([otherRel]) => otherRel !== rel && dirname(otherRel) === dirname(rel))
+          .flatMap(([, otherDicts]) => otherDicts.filter(matches))
+      }
+      const en = candidates[0]
+      if (en === undefined || candidates.length > 1) {
+        problems.push(`${rel} declares ${pt.name} with ${candidates.length} en counterparts for pair '${parsed.pair}'`)
+        continue
+      }
+      comparedPairs++
+      const ptOnly = pt.keys.filter(k => !en.keys.includes(k))
+      if (ptOnly.length > 0) problems.push(`${pt.file} ${pt.name} has keys absent from ${en.name}: ${ptOnly.join(', ')}`)
+    }
+  }
+  return { problems, comparedPairs }
+}
+
 describe('shipped locale dictionaries', () => {
   it('declares every pt key in its en counterpart, so the fallback locale always resolves', () => {
     const files = sourceFiles()
@@ -251,38 +288,39 @@ describe('shipped locale dictionaries', () => {
       if (dicts.length > 0) perFile.set(relative(file), dicts)
     }
 
-    // A pt dictionary pairs with the same-file en of its pair key; otherwise
-    // with the single sibling-file en of that key in the same directory.
-    const problems: string[] = []
-    let comparedPairs = 0
-    for (const [rel, dicts] of [...perFile].sort()) {
-      for (const pt of dicts) {
-        const parsed = localeOf(pt.name)
-        if (parsed?.locale !== 'pt') continue
-        const matches = (other: Dictionary): boolean => {
-          const otherParsed = localeOf(other.name)
-          return otherParsed?.locale === 'en' && otherParsed.pair === parsed.pair
-        }
-        let candidates = dicts.filter(matches)
-        if (candidates.length === 0) {
-          candidates = [...perFile]
-            .filter(([otherRel]) => otherRel !== rel && dirname(otherRel) === dirname(rel))
-            .flatMap(([, otherDicts]) => otherDicts.filter(matches))
-        }
-        const en = candidates[0]
-        if (en === undefined || candidates.length > 1) {
-          problems.push(`${rel} declares ${pt.name} with ${candidates.length} en counterparts for pair '${parsed.pair}'`)
-          continue
-        }
-        comparedPairs++
-        const ptOnly = pt.keys.filter(k => !en.keys.includes(k))
-        if (ptOnly.length > 0) problems.push(`${pt.file} ${pt.name} has keys absent from ${en.name}: ${ptOnly.join(', ')}`)
-      }
-    }
+    const { problems, comparedPairs } = pairProblems(perFile)
 
     // The shipped pt dictionary count only grows; a collapse means discovery
     // or pairing broke, which would hide real asymmetry.
     expect(comparedPairs).toBeGreaterThan(10)
     expect(problems).toEqual([])
+  })
+})
+
+describe('pairProblems', () => {
+  const dict = (file: string, name: string, keys: string[]): Dictionary => ({ file, name, keys })
+
+  it('accepts a partial pt dictionary whose keys all exist in en', () => {
+    const perFile = new Map([['a/locales.ts', [dict('a/locales.ts', 'en', ['x', 'y']), dict('a/locales.ts', 'pt', ['x'])]]])
+    expect(pairProblems(perFile)).toEqual({ problems: [], comparedPairs: 1 })
+  })
+
+  it('rejects a pt key absent from en', () => {
+    const perFile = new Map([['a/locales.ts', [dict('a/locales.ts', 'en', ['x']), dict('a/locales.ts', 'pt', ['x', 'onlyPt'])]]])
+    expect(pairProblems(perFile).problems).toEqual(['a/locales.ts pt has keys absent from en: onlyPt'])
+  })
+
+  it('rejects a pt dictionary with no en counterpart', () => {
+    const perFile = new Map([['a/locales.ts', [dict('a/locales.ts', 'pt', ['x'])]]])
+    expect(pairProblems(perFile).problems).toEqual(["a/locales.ts declares pt with 0 en counterparts for pair ''"])
+  })
+
+  it('rejects a pt dictionary with several sibling-file en counterparts', () => {
+    const perFile = new Map([
+      ['a/pt.ts', [dict('a/pt.ts', 'pt', ['x'])]],
+      ['a/en1.ts', [dict('a/en1.ts', 'en', ['x'])]],
+      ['a/en2.ts', [dict('a/en2.ts', 'en', ['x'])]],
+    ])
+    expect(pairProblems(perFile).problems).toEqual(["a/pt.ts declares pt with 2 en counterparts for pair ''"])
   })
 })

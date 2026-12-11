@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-08-bounded-session-persistence-write-batching.md
-2026-08-08-bounded-session-persistence-write-batching.md: dce8380a76e74e9a07ece57b9f5bf0d655b2ad34
-2026-08-08-bounded-session-persistence-write-batching.zh.md: d88f80765dedcc36db2de1a7fb4a6e17465e26ac
+2026-08-08-bounded-session-persistence-write-batching.md: 98137623694e6466c6d9d35b8da510608890aa0a
+2026-08-08-bounded-session-persistence-write-batching.zh.md: 5b5a1ff132f50f46d6bb651b612549c721ee991d

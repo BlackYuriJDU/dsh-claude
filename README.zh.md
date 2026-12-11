@@ -29,7 +29,7 @@ dshc web                          # serves http://127.0.0.1:3090
 dshc web --port 0                 # or let the OS pick a free port
 ```
 
-`dshc` 是本检出中已构建 CLI（`apps/cli/dist/bin.js`）之上的一个轻量启动器；`DSHC_HOME` 可覆盖检出路径。
+`dshc` 是本检出中已构建 CLI（`apps/cli/dist/bin.js`）之上的一个轻量启动器；`DSHC_HOME` 可覆盖检出路径。根包不会安装该命令：完成[从源码运行](#run-from-source)的步骤后，在仓库根目录以 `./bin/dshc web` 运行，或把 `bin/` 加入 `PATH` 后直接输入 `dshc`。
 
 <a id="run-from-source"></a>
 

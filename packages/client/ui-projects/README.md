@@ -2,9 +2,11 @@
 
 English | [中文](README.zh.md)
 
-Projects plugin: per-workspace instructions and knowledge files. The Node half registers the durable `ui-projects` settings namespace, keyed by workspace id, and contributes the `project:content` prompt context (order 3). At each prompt assembly the context resolves the session's immutable cwd to the registered workspace whose path contains it (the longest matching path prefix wins) and renders that project's instructions and knowledge files. The browser half adds a **Projects** section to Settings with one card per workspace: an instructions text area and a knowledge-file list whose files are picked through the Host.
+Projects plugin: per-workspace instructions and knowledge files. The Node half registers the durable `ui-projects` settings namespace, keyed by workspace id, and contributes the `project:content` prompt context (order 3). At each prompt assembly the context resolves the session's immutable cwd to the registered workspace whose path contains it (the longest matching path prefix wins) and renders that project's instructions and knowledge files. The browser half adds a **Projects** section to Settings with one card per workspace: an instructions text area and a knowledge-file list whose entries are picked through the Host.
 
 Knowledge files are read synchronously at assembly time because prompt context providers are synchronous. Each file contributes at most 20,000 characters; a longer file is truncated with a marker, and an unreadable file contributes a one-line notice instead of failing the request.
+
+Limitation: the Host offers only a directory picker (`pickDirectory()`), so the Settings section cannot select a regular file. A picked entry is a directory, and prompt assembly renders the read-failure notice for it instead of file contents until a Host file picker exists.
 
 ## Model Experience
 

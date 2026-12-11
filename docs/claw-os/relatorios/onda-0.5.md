@@ -65,4 +65,4 @@ Base: `c1f0f4ec5` + Onda 0. Branch `ccr-a6886271-p3qfkp`. Objetivo: deixar verde
 - Não houve plan mode: são correções de baseline, sem feature nova.
 
 ## Próximo passo sugerido
-Onda 0.6 (CI vivo e o bug da Trajectory), depois a Onda 1. O detalhamento está em `docs/claw-os/plano-implementacao.md`.
+Onda 0.6 (CI vivo e o bug da Trajectory), depois a Onda 1. O detalhamento fica em `docs/claw-os/plano-implementacao.md`, publicado no PR #16, que é empilhado sobre este; até lá, a sequência das ondas está no [PLANO.md](../PLANO.md).

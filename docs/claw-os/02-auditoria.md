@@ -146,7 +146,7 @@
 - **Erro:** desde o commit `156bc55e8`, toda sessão inicia no preset `danger-full-access`. Só comandos **destrutivos** pedem aprovação (rm recursivo, force push, etc.).
 - **Porquê:** para um produto distribuído, os vetores principais de prompt injection não são destrutivos: ler `~/.ssh` ou `.env` e mandar o conteúdo para fora com `curl` passa pelo gate sem pedir aprovação. Os níveis `read-only` e `workspace-write` foram removidos.
 - **Evidências:** **E1** mensagem do commit `156bc55e8` e `packages/sandbox/sandbox/src/danger.ts`. **E2** a skill embarcada no próprio repositório ainda descreve o "default `workspace-write` policy" (`apps/web/tests/snapshots/skill-tool-row/ui.expected.md`), ou seja, a documentação e a postura divergem.
-- **Como corrigir:** ver a decisão **D3**.
+- **Como corrigir:** ver a decisão **D3**. Só voltar ao `workspace-write` não fecha esse caminho: os dois perfis de sandbox montam a raiz do host como leitura (`--ro-bind / /` em `packages/sandbox/sandbox-local/src/profiles.ts`) e o perfil bwrap não isola a rede. A correção precisa de dois controles além do padrão de escrita: negar a leitura de caminhos de credenciais (`~/.ssh`, `~/.aws`, `.env` e afins) e isolar a rede por padrão (`--unshare-net`), com saída liberada só por lista ou aprovação.
 
 ### S2 · Fase 2: a spec de segurança do Kimi se pendura em hooks inexistentes
 - **Erro:** propõe os hooks `beforeToolCall()` e `beforeLLMRequest()`.
@@ -210,7 +210,7 @@ Os detalhes e as fontes estão no relatório de checagem desta conversa. Os que 
 |---|---|---|---|
 | D1 | Versão do React | ficar no 18 / migrar para o 19 | **Ficar no 18** (44 pacotes e o upstream estão no 18). *Já adotada.* |
 | D2 | Estratégia de fork | **Fork leve:** só a marca visível muda, os nomes internos `@deepseek-ai/dsh-*` ficam / **Fork total:** renomear escopo, CLI, env e eventos | **Fork leve** agora. A renomeação total vira uma onda opcional, depois que o upstream estabilizar. |
-| D3 | Postura de sandbox ao distribuir | manter acesso total / voltar `workspace-write` como padrão público e deixar acesso total como opção explícita | **`workspace-write` como padrão de distribuição**, e acesso total só por opção explícita do usuário. |
+| D3 | Postura de sandbox ao distribuir | manter acesso total / voltar `workspace-write` como padrão público e deixar acesso total como opção explícita | **`workspace-write` como padrão de distribuição**, com leitura de credenciais negada e rede isolada por padrão (ver S1), e acesso total só por opção explícita do usuário. |
 | D4 | Marca | manter "DSH Claude" / marca própria "claw-os" | **Marca própria**, sem marcas da Anthropic. |
 
 ---

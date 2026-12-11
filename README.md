@@ -29,7 +29,7 @@ dshc web                          # serves http://127.0.0.1:3090
 dshc web --port 0                 # or let the OS pick a free port
 ```
 
-`dshc` is a thin launcher over the built CLI in this checkout (`apps/cli/dist/bin.js`); `DSHC_HOME` overrides the checkout path.
+`dshc` is a thin launcher over the built CLI in this checkout (`apps/cli/dist/bin.js`); `DSHC_HOME` overrides the checkout path. The root package does not install the command: after the [From source](#run-from-source) steps, run it as `./bin/dshc web` from the repository root, or add `bin/` to `PATH` to type `dshc`.
 
 <a id="run-from-source"></a>
 

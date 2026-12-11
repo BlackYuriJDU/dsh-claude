@@ -2,7 +2,7 @@
 
 > **Substitui:** `dshc-estudo-mestre.md`, `claw-os-turno6-triple-check.md`, `claw-os-turno3-deepdive.md`, `claw-os-imagens-analise.md`, `claw-os-cowork-study.md`, `claw-os-responsive-analysis.md` e a parte de estudo dos protótipos.
 >
-> **Base:** `BlackYuriJDU/dsh-claude` @ `c1f0f4ec5` (24/09/2026), lido e compilado nesta sessão; checagem de fatos externos de 11/11/2026 (`05-checagem-de-fatos.md`); auditoria (`02-auditoria.md`).
+> **Base:** `BlackYuriJDU/dsh-claude` @ `c1f0f4ec5` (24/09/2026), lido e compilado nesta sessão; checagem de fatos externos de 11/11/2026 (não versionada neste repositório; as fontes externas estão listadas na seção 9); auditoria (`02-auditoria.md`).
 >
 > **Regra deste documento:** toda afirmação sobre o repositório cita **arquivo, pacote ou commit**. Toda afirmação externa cita fonte. O que não foi possível verificar está marcado **[verificar]**.
 
@@ -259,7 +259,7 @@ Cada estudo segue o mesmo roteiro: **o que é → como o claude.ai faz → onde 
 
 ## 9. Fontes
 - Repositório: `BlackYuriJDU/dsh-claude` @ `c1f0f4ec5`, arquivos e commits citados no texto.
-- Checagem de fatos com todas as URLs: `05-checagem-de-fatos.md`.
+- A checagem de fatos de 11/11/2026 não está versionada neste repositório; as URLs que ela conferiu estão listadas abaixo.
 - Produtos do claude.ai:
   - [What are artifacts and how do I use them? (Claude Help Center)](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them)
   - [Anthropic launches Claude Dashboards and Motion, Docs out of beta (Unite.AI)](https://unite.ai/anthropic-launches-claude-dashboards-and-motion-takes-docs-out-of-beta)
