@@ -55,6 +55,16 @@ export function ownerAvatarSet(dataUrl: string): void {
   window.dispatchEvent(new CustomEvent(PROFILE_UPDATED_EVENT))
 }
 
+/**
+ * Subscribe to owner-avatar changes (`ownerAvatarSet` dispatches the event).
+ * @param onChange - called after each profile update.
+ * @returns the unsubscribe function.
+ */
+function subscribeAvatar(onChange: () => void): () => void {
+  window.addEventListener(PROFILE_UPDATED_EVENT, onChange)
+  return () => { window.removeEventListener(PROFILE_UPDATED_EVENT, onChange) }
+}
+
 /** Downscale one image file to a square ~128px data URL, or '' on failure. */
 export function avatarDataUrlOf(file: File, edge = 128): Promise<string> {
   return new Promise((resolve) => {
@@ -107,7 +117,7 @@ export function ProfileRows({ profile, t }: {
   const [fullName, setFullName] = useState(initial.fullName)
   const [displayName, setDisplayName] = useState(initial.displayName)
   const [instructions, setInstructions] = useState(initial.instructions)
-  const avatar = ownerAvatarOf()
+  const avatar = useSyncExternalStore(subscribeAvatar, ownerAvatarOf)
   const fileRef = useRef<HTMLInputElement | null>(null)
   // The committed values re-read when the scope publishes (another surface
   // wrote the same field); local edits keep their own draft state until commit.

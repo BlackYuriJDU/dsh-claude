@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-11-12-composer-usage-ring.md
+2026-11-12-composer-usage-ring.md: 7669c4d9890878270285c9a54cea5ac5def90e36
+2026-11-12-composer-usage-ring.zh.md: 5e1127dbc49c9b18b3df77bb7eace860ab894469
