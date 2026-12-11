@@ -38,7 +38,8 @@ interface ServiceRole {
   note: string
 }
 
-interface ExamplePlugin {
+/** A plugin row of a `cordis.yml` or bundle patch: its entry id and module name. */
+export interface ExamplePlugin {
   id: string
   name: string
 }
@@ -698,22 +699,36 @@ function renderCapabilitySeams(pkgs: Pkg[], services: readonly ServiceEntry[]): 
 }
 
 function parseExampleCordis(rel: string): ExamplePlugin[] {
-  const text = readFileSync(resolve(root, rel), 'utf8')
+  return parseExampleCordisText(readFileSync(resolve(root, rel), 'utf8'))
+}
+
+/**
+ * Lists the plugin rows of a `cordis.yml` or bundle patch as `{ id, name }`.
+ * A row's module name is its own `name:` field; `name:` keys nested deeper in
+ * its config are ignored.
+ * @param text The YAML source.
+ * @returns One entry per row that declares a module name, in file order.
+ */
+export function parseExampleCordisText(text: string): ExamplePlugin[] {
   const plugins: ExamplePlugin[] = []
-  let current: { id: string; name?: string } | null = null
+  let current: { id: string; name?: string; fieldIndent: number } | null = null
   const flush = (): void => {
     if (current?.name) plugins.push({ id: current.id, name: current.name })
   }
   for (const line of text.split('\n')) {
     // Top-level rows (`- id:`) and bundle-patch insert rows (`    - id:`).
-    const id = /^\s*-\s+id:\s+(.+?)\s*$/.exec(line)
-    if (id?.[1] !== undefined) {
+    const id = /^(\s*)-\s+id:\s+(.+?)\s*$/.exec(line)
+    if (id?.[1] !== undefined && id[2] !== undefined) {
       flush()
-      current = { id: stripYamlScalar(id[1]) }
+      current = { id: stripYamlScalar(id[2]), fieldIndent: id[1].length + 2 }
       continue
     }
-    const name = /^\s+name:\s+(.+?)\s*$/.exec(line)
-    if (name?.[1] !== undefined && current) current.name = stripYamlScalar(name[1])
+    // Only the plugin's own `name:` field names the module; a deeper `name:`
+    // belongs to nested config (for example a permission preset).
+    const name = /^(\s+)name:\s+(.+?)\s*$/.exec(line)
+    if (name?.[1] !== undefined && name[2] !== undefined && current && name[1].length === current.fieldIndent) {
+      current.name = stripYamlScalar(name[2])
+    }
   }
   flush()
   return plugins

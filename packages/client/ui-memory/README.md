@@ -22,7 +22,7 @@ The user's memories, saved by them in Settings and applying to this and every se
 
 #### Token effect
 
-One context block whose size grows with the stored list: the fixed lead-in plus one line per non-blank memory. Requests while the list is unchanged add nothing new.
+One context block whose size grows with the stored list: the fixed lead-in plus one line per non-blank memory. No new snapshot is appended while the complete runtime-context snapshot is unchanged and still retained; any other change to that snapshot, such as edited standing instructions, appends it again with every memory.
 
 #### KV Cache effect
 

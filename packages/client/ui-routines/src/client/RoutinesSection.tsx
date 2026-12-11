@@ -1,8 +1,9 @@
 /**
- * The Routines section: the user's scheduled routines as editable cards plus
- * an add form. Every change persists the whole `routines` array through the
- * durable `ui-routines` scope; the Host scheduler re-derives its timers from
- * the same section on every namespace update.
+ * The Routines section: the user's scheduled routines as cards with enable
+ * and delete controls, plus an add form. Every change persists the whole
+ * `routines` array through the durable `ui-routines` scope; the Host
+ * scheduler re-derives its timers from the same section on every namespace
+ * update.
  */
 import { useState, useSyncExternalStore } from 'react'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'

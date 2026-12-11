@@ -80,7 +80,8 @@ export function apply(ctx: Context) {
 - Use `ctx.tools.guard()` para uma negação final que nenhum outro listener desfaz.
 - Use `tools/post-execute` para transformar o resultado e `tools/result` só para observar.
 
-### 3.3 Plugin cliente com slot (de `packages/client/ui-deliverables/src/client/index.ts`, resumido)
+### 3.3 Plugin cliente com slot (de [`packages/client/ui-deliverables/src/client/index.ts`](../../packages/client/ui-deliverables/src/client/index.ts), resumido)
+Trecho resumido, sem os imports: compile a partir do arquivo de origem.
 ```ts ignore-check
 export const inject = ['slots', 'locale', 'conversationEvents', 'connection']
 
@@ -107,7 +108,8 @@ export function apply(ctx: ClientContext): void {
 - **Prioridade: o número mais baixo renderiza.** Mesma chave com a mesma prioridade lança erro.
 - **O `/client` exporta só o que o Cordis precisa** (`apply`, `inject`, `Config`). Qualquer outro valor exportado precisa de aprovação.
 
-### 3.4 Projeção pura (de `packages/session/session-stats/src/projection.ts`, resumido)
+### 3.4 Projeção pura (de [`packages/session/session-stats/src/projection.ts`](../../packages/session/session-stats/src/projection.ts), resumido)
+Trecho resumido, sem os imports: compile a partir do arquivo de origem.
 ```ts ignore-check
 declare module '@deepseek-ai/dsh-session-projection/types' {
   interface SessionProjectionStateMap {
