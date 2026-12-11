@@ -1,8 +1,9 @@
 /**
- * The Routines section: the user's scheduled routines as editable cards plus
- * an add form. Every change persists the whole `routines` array through the
- * durable `ui-routines` scope; the Host scheduler re-derives its timers from
- * the same section on every namespace update.
+ * The Routines section: the user's scheduled routines as cards with enable
+ * and delete controls, plus an add form. Every change persists the whole
+ * `routines` array through the durable `ui-routines` scope; the Host
+ * scheduler re-derives its timers from the same section on every namespace
+ * update.
  */
 import { useState, useSyncExternalStore } from 'react'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
@@ -65,7 +66,7 @@ export function RoutinesSection({ routines, t }: RoutinesSectionComponentProps) 
     const trimmedName = name.trim()
     const trimmedPrompt = prompt.trim()
     const magnitude = Math.max(1, Math.floor(Number(every) || 1))
-    if (trimmedName === '' || trimmedPrompt === '') return
+    // The add control is disabled until both trimmed fields are non-empty.
     const entry: Routine = {
       id: crypto.randomUUID(),
       name: trimmedName,
@@ -126,7 +127,7 @@ export function RoutinesSection({ routines, t }: RoutinesSectionComponentProps) 
             className={css.textField}
             value={name}
             placeholder={t('add.name.placeholder')}
-            onChange={e => { setName(e.target.value) }}
+            onChange={(e) => { setName(e.target.value) }}
           />
         </div>
         <textarea
@@ -134,7 +135,7 @@ export function RoutinesSection({ routines, t }: RoutinesSectionComponentProps) 
           value={prompt}
           rows={3}
           placeholder={t('add.prompt.placeholder')}
-          onChange={e => { setPrompt(e.target.value) }}
+          onChange={(e) => { setPrompt(e.target.value) }}
         />
         <div className={css.addRow}>
           <span className={css.cardSchedule}>{t('add.every')}</span>
@@ -143,12 +144,12 @@ export function RoutinesSection({ routines, t }: RoutinesSectionComponentProps) 
             type="number"
             min={1}
             value={every}
-            onChange={e => { setEvery(e.target.value) }}
+            onChange={(e) => { setEvery(e.target.value) }}
           />
           <select
             className={css.selectField}
             value={unit}
-            onChange={e => { setUnit(e.target.value as RoutineIntervalUnit) }}
+            onChange={(e) => { setUnit(e.target.value as RoutineIntervalUnit) }}
           >
             <option value="minutes">{t('add.unit.minutes')}</option>
             <option value="hours">{t('add.unit.hours')}</option>
@@ -160,7 +161,7 @@ export function RoutinesSection({ routines, t }: RoutinesSectionComponentProps) 
             className={css.textField}
             value={cwd}
             placeholder={t('add.cwd.placeholder')}
-            onChange={e => { setCwd(e.target.value) }}
+            onChange={(e) => { setCwd(e.target.value) }}
           />
         </div>
         <button

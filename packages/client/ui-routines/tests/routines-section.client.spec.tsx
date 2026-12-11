@@ -2,12 +2,14 @@
 // RoutinesSection behavior: renders one card per routine, toggles enabled,
 // deletes, and adds a new routine through the durable scope. Uses a fake
 // SettingsScope (snapshot cached per write) so no settings service is needed.
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import type { SettingsScope, SettingsScopeSnapshot } from '@deepseek-ai/dsh-client-runtime/client'
 import { makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { en } from '../src/client/locales.ts'
+// Type-only: pulls the package's LocaleNamespaceMap merge so the `t` seat types.
+import type {} from '../src/client/index.ts'
 import { RoutinesSection } from '../src/client/RoutinesSection.tsx'
 import type { Routine, RoutinesSettings } from '../src/index.ts'
 
@@ -40,7 +42,8 @@ function routine(overrides: Partial<Routine> = {}): Routine {
 
 function mount(initial: RoutinesSettings) {
   const scope = scopeOf(initial)
-  const view = render(<RoutinesSection routines={scope} t={t} />)
+  const view = render(<RoutinesSection routines={scope} t={t} close={() => {}}
+    useSessions={(() => { throw new Error('unused') })} useWorkspaces={(() => { throw new Error('unused') })} />)
   return { view, scope }
 }
 
@@ -94,5 +97,30 @@ describe('RoutinesSection', () => {
     expect(button.disabled).toBe(true)
     fireEvent.change(view.getByPlaceholderText(en['add.prompt.placeholder']), { target: { value: 'y' } })
     expect(button.disabled).toBe(false)
+  })
+
+  it('labels the last run and toggles only the clicked routine', () => {
+    const { view, scope } = mount({
+      routines: [routine({ lastRunAt: Date.UTC(2026, 0, 2, 3, 4) }), routine({ id: 'r2', name: 'Other' })],
+    })
+    expect(view.getByText(/^Last run /)).toBeTruthy()
+    expect(view.getByText(en['neverRan'])).toBeTruthy()
+    fireEvent.click(view.getAllByRole('checkbox')[1]!)
+    const written = scope.getSnapshot().value?.routines
+    expect(written?.map(item => item.enabled)).toEqual([true, false])
+  })
+
+  it('falls back to an interval of one for a non-numeric count and keeps a workspace path', () => {
+    const { view, scope } = mount({})
+    fireEvent.change(view.getByPlaceholderText(en['add.name.placeholder']), { target: { value: 'Sync' } })
+    fireEvent.change(view.getByPlaceholderText(en['add.prompt.placeholder']), { target: { value: 'sync it' } })
+    fireEvent.change(view.getByRole('spinbutton'), { target: { value: '' } })
+    fireEvent.change(view.getByRole('combobox'), { target: { value: 'days' } })
+    fireEvent.change(view.getByPlaceholderText(en['add.cwd.placeholder']), { target: { value: '  /work/repo  ' } })
+    fireEvent.click(view.getByRole('button', { name: en['add'] }))
+    const written = scope.getSnapshot().value?.routines?.[0]
+    expect(written?.every).toBe(1)
+    expect(written?.unit).toBe('days')
+    expect(written?.cwd).toBe('/work/repo')
   })
 })

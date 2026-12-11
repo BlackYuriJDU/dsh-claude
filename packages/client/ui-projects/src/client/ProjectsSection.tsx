@@ -31,7 +31,7 @@ export type ProjectsSectionComponentProps =
 
 /** Basename of a host path (both separators accepted). */
 function basenameOf(path: string): string {
-  return path.replace(/[/\\]+$/, '').split(/[/\\]/).pop() ?? path
+  return path.replace(/[/\\]+$/, '').replace(/^[\s\S]*[/\\]/, '')
 }
 
 /**
@@ -84,7 +84,7 @@ function ProjectCard(props: {
         value={instructions}
         rows={3}
         placeholder={t('instructions.hint')}
-        onChange={e => { setInstructions(e.target.value) }}
+        onChange={(e) => { setInstructions(e.target.value) }}
         onBlur={commitInstructions}
       />
       <span className={css.fieldLabel}>{t('knowledge')}</span>

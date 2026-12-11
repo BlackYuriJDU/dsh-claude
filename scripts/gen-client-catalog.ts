@@ -285,9 +285,12 @@ function entryOf(
     keyDomain: keyDomainOf(declaration, occupants),
     hookContext: declaration.hookContext ?? '',
     slotInject: declaration.injectType ?? '',
-    declaredBy: declaredBy === undefined
-      ? 'the runtime itself (built in; always present)'
-      : `an entry in '${declaredBy.key}' (${shortPackage(declaredBy.package)}), so it exists while that entry is mounted`,
+    declaredBy: declaredBy !== undefined
+      ? `an entry in '${declaredBy.key}' (${shortPackage(declaredBy.package)}), so it exists while that entry is mounted`
+      : declaration.key === 'root'
+        // SlotCore seeds only 'root' at construction.
+        ? 'the runtime itself (built in; always present)'
+        : 'no mounted entry declares it, so slots.inject callbacks for it do not run',
     occupants: occupants.map(occupant => [
       shortPackage(occupant.package),
       occupant.component,

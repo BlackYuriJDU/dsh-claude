@@ -9,7 +9,7 @@
  */
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement, type ComponentProps, type FC, type ReactNode } from 'react'
 import { bindSnapshotSelector } from '@deepseek-ai/dsh-client-test-runtime'
 import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
@@ -207,10 +207,23 @@ function tabsOf(slots: SlotRegistry): ViewTab[] {
 }
 
 /** Mount the strict Session header/body over the ring ledger with outlet-faithful render shares. */
+/** Chat store of the latest mount; the header shows no view tabs on Chat, so tests select views through it. */
+let mountedChat: ReturnType<ReturnType<typeof createChatStore>['create']> | undefined
+
+/**
+ * Select a conversation view on the latest mount, as the store action the
+ * tool-row inspect control and the view ring dispatch.
+ * @param view - conversation view id.
+ */
+function showView(view: string): void {
+  act(() => { mountedChat?.actions.setView(view) })
+}
+
 function mount(slots: SlotRegistry, nodes: ConversationSnapshot['nodes'] = NODES) {
   const sessionSnapshot = sessionSnapshots.get(slots) ?? createSnapshotStore(historySnapshot(nodes))
   const useSession = bindSnapshotSelector(sessionSnapshot)
   const chat = createChatStore().create()
+  mountedChat = chat
   const views = {
     list: () => tabsOf(slots),
     subscribe: (fn: () => void) => slots.subscribe('conversation.view', fn),
@@ -349,14 +362,18 @@ describe('plugin registration', () => {
   })
 })
 
-describe('tab switching in ConversationRoot', () => {
-  it('renders two tabs, defaults to chat, and switches to the trajectory ledger', async () => {
+describe('view switching in ConversationRoot', () => {
+  it('hides the view tabs on chat, shows them on trajectory, and returns to chat from the tab', async () => {
     const b = await bench()
     const view = mount(b.slots)
     expect(screen.getByTestId('chat-body')).toBeTruthy()
-    expect(screen.getAllByRole('tab').map(t => t.textContent)).toEqual(['Chat', 'Trajectory'])
+    // Chat hides the header chrome, so no tab is reachable there.
+    expect(screen.queryAllByRole('tab')).toHaveLength(0)
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Trajectory' }))
+    // The tool-row inspect control selects Trajectory through the store.
+    showView('trajectory')
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Chat', 'Trajectory'])
+    expect(screen.getByRole('tab', { name: 'Trajectory' }).getAttribute('aria-selected')).toBe('true')
     expect(screen.queryByText(/turns ·/)).toBeNull()
     expect(view.container.querySelectorAll('tr[data-turn-start="true"]')).toHaveLength(2)
     expect(screen.queryByRole('columnheader')).toBeNull()
@@ -370,7 +387,41 @@ describe('tab switching in ConversationRoot', () => {
     expect(screen.queryByTestId('chat-body')).toBeNull()
     expect(b.loadOlder).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('tab', { name: 'Chat' }))
+    expect(screen.getByTestId('chat-body')).toBeTruthy()
+    expect(screen.queryAllByRole('tab')).toHaveLength(0)
     expect(b.loadOlder).not.toHaveBeenCalled()
+  })
+
+  it('wires the view tabs as a keyboard tab widget with an associated panel', async () => {
+    const b = await bench()
+    const view = mount(b.slots)
+    showView('trajectory')
+    const trajectory = screen.getByRole('tab', { name: 'Trajectory' })
+    const chat = screen.getByRole('tab', { name: 'Chat' })
+    // Roving focus: only the selected tab is in the tab order.
+    expect(trajectory.getAttribute('tabindex')).toBe('0')
+    expect(chat.getAttribute('tabindex')).toBe('-1')
+    const panel = screen.getByRole('tabpanel')
+    expect(trajectory.getAttribute('aria-controls')).toBe(panel.id)
+    expect(panel.getAttribute('aria-labelledby')).toBe(trajectory.id)
+    // A stand-in composer: the real one lives in the input bar, outside this bench.
+    const composer = document.createElement('div')
+    composer.setAttribute('data-composer-card', '')
+    const editor = document.createElement('textarea')
+    composer.append(editor)
+    document.body.append(composer)
+    try {
+      // An arrow key moves to the other tab and selects it, returning to Chat.
+      trajectory.focus()
+      fireEvent.keyDown(trajectory, { key: 'ArrowLeft' })
+      expect(screen.getByTestId('chat-body')).toBeTruthy()
+      expect(screen.queryAllByRole('tab')).toHaveLength(0)
+      expect(view.container.querySelector('[role="tabpanel"]')).toBeNull()
+      // The tabs unmount on Chat, so focus moves to the composer instead of being lost.
+      await waitFor(() => { expect(document.activeElement).toBe(editor) })
+    } finally {
+      composer.remove()
+    }
   })
 
   it('labels the trajectory tab in the active locale', async () => {
@@ -387,7 +438,7 @@ describe('tab switching in ConversationRoot', () => {
   it('opens a local record inspector and switches payload tabs without opening chat details', async () => {
     const b = await bench()
     mount(b.slots)
-    fireEvent.click(screen.getByRole('tab', { name: 'Trajectory' }))
+    showView('trajectory')
 
     fireEvent.keyDown(screen.getByRole('row', { name: /TOOL/ }), { key: 'Enter' })
     expect(screen.getByRole('complementary', { name: 'Event details' })).toBeTruthy()
@@ -424,7 +475,7 @@ describe('tab switching in ConversationRoot', () => {
     }
     const b = await bench(historySnapshot(nodes, { requests: [compaction] }))
     const view = mount(b.slots, nodes)
-    fireEvent.click(screen.getByRole('tab', { name: 'Trajectory' }))
+    showView('trajectory')
 
     expect(screen.getByText('Between turns')).toBeTruthy()
     expect(view.container.textContent).not.toContain('Turn null')
@@ -476,7 +527,7 @@ describe('tab switching in ConversationRoot', () => {
     ]
     const b = await bench(historySnapshot(nodes, { requests: compactions }))
     mount(b.slots, nodes)
-    fireEvent.click(screen.getByRole('tab', { name: 'Trajectory' }))
+    showView('trajectory')
 
     const firstRequest = screen.getByRole('button', { name: 'Request #2 · Compaction' })
     const secondRequest = screen.getByRole('button', { name: 'Request #4 · Compaction' })
@@ -501,7 +552,7 @@ describe('tab switching in ConversationRoot', () => {
   it('dragging the overview focuses overlapping records without filtering the ledger', async () => {
     const b = await bench()
     mount(b.slots)
-    fireEvent.click(screen.getByRole('tab', { name: 'Trajectory' }))
+    showView('trajectory')
     const plot = screen.getByLabelText('Timeline overview; drag horizontally to focus events')
     vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 72, width: 100, height: 72,
@@ -533,7 +584,7 @@ describe('tab switching in ConversationRoot', () => {
   it('clicking a timeline block clears the range, selects the record, and opens its inspector', async () => {
     const b = await bench()
     const view = mount(b.slots)
-    fireEvent.click(screen.getByRole('tab', { name: 'Trajectory' }))
+    showView('trajectory')
     const plot = screen.getByLabelText('Timeline overview; drag horizontally to focus events')
     vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue({
       x: 0, y: 0, left: 0, top: 0, right: 100, bottom: 72, width: 100, height: 72,
@@ -571,7 +622,7 @@ describe('tab switching in ConversationRoot', () => {
   it('empty window keeps the toolbar and reports no timing data', async () => {
     const b = await bench(historySnapshot([]))
     mount(b.slots)
-    fireEvent.click(screen.getByRole('tab', { name: 'Trajectory' }))
+    showView('trajectory')
     expect(screen.getByRole('toolbar', { name: 'Trajectory toolbar' })).toBeTruthy()
     expect(screen.getByText('No timing data')).toBeTruthy()
     expect(screen.getByRole<HTMLButtonElement>('button', {

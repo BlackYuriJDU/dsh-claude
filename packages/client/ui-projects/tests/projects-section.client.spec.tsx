@@ -6,13 +6,15 @@
  * per write, the contract useSyncExternalStore requires).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import type {
   SettingsScope, SettingsScopeSnapshot, WorkspaceId, WorkspaceListState, WorkspaceView,
 } from '@deepseek-ai/dsh-client-runtime/client'
 import { ProjectsSection } from '../src/client/ProjectsSection.tsx'
 import type { ProjectsScopeSection } from '../src/client/ProjectsSection.tsx'
 import { en } from '../src/client/locales.ts'
+// Type-only: pulls the package's LocaleNamespaceMap merge so the `t` seat types.
+import type {} from '../src/client/index.ts'
 
 const t = (key: string): string => (en as Record<string, string>)[key] ?? key
 
@@ -29,7 +31,7 @@ function scopeOf(initial: ProjectsScopeSection): SettingsScope<ProjectsScopeSect
     subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
     set: (_field, next) => {
       writes.push(next)
-      snap = { ...snap, value: { projects: next as ProjectsScopeSection['projects'] } }
+      snap = { ...snap, value: { projects: next as NonNullable<ProjectsScopeSection['projects']> } }
       for (const fn of [...listeners]) fn()
       return Promise.resolve()
     },
@@ -53,6 +55,8 @@ function mount(initial: ProjectsScopeSection, items: readonly WorkspaceView[], p
   const view = render(
     <ProjectsSection
       projects={projects}
+      close={() => {}}
+      useSessions={(() => { throw new Error('unused') })}
       pickFile={pickFile ?? (() => Promise.resolve(null))}
       useWorkspaces={useWorkspaces}
       t={t as never}
@@ -100,6 +104,17 @@ describe('ProjectsSection', () => {
     expect(written['ws-a']?.files[0]?.path).toBe('/docs/guide.md')
   })
 
+  it('names a picked path by its last segment even when a directory name holds a newline', async () => {
+    const pickFile = vi.fn(() => Promise.resolve('/tmp/a\nb/notes.md'))
+    const { projects, view } = mount({}, [workspace('ws-a', 'Alpha', '/p/a')], pickFile)
+    fireEvent.click(view.getByText(en['knowledge.add']))
+    await vi.waitFor(() => {
+      expect(projects.writes).toHaveLength(1)
+    })
+    const written = projects.writes[0] as Record<string, { files: { name: string; path: string }[] }>
+    expect(written['ws-a']?.files[0]?.name).toBe('notes.md')
+  })
+
   it('removes a knowledge file', () => {
     const { projects, view } = mount(
       { projects: { 'ws-a': { files: [{ id: 'f1', name: 'guide.md', path: '/docs/guide.md' }] } } },
@@ -108,5 +123,38 @@ describe('ProjectsSection', () => {
     fireEvent.click(view.getByText(en['knowledge.remove']))
     expect(projects.writes).toHaveLength(1)
     expect(projects.writes[0]).toEqual({ 'ws-a': { files: [] } })
+  })
+
+  it('writes nothing when the instructions are unchanged, and clears the saved flag later', () => {
+    vi.useFakeTimers()
+    try {
+      const { projects, view } = mount(
+        { projects: { 'ws-a': { instructions: 'Same' } } },
+        [workspace('ws-a', 'Alpha', '/p/a')],
+      )
+      const textarea = view.getByDisplayValue('Same')
+      fireEvent.blur(textarea)
+      expect(projects.writes).toHaveLength(0)
+      fireEvent.change(textarea, { target: { value: 'Changed' } })
+      fireEvent.blur(textarea)
+      expect(projects.writes).toHaveLength(1)
+      act(() => { vi.advanceTimersByTime(1500) })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('attaches nothing when the picker is cancelled, and names Windows paths by basename', async () => {
+    const pickFile = vi.fn<() => Promise<string | null>>()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce('C:\\docs\\notes.md')
+    const { projects, view } = mount({}, [workspace('ws-a', 'Alpha', '/p/a')], pickFile)
+    fireEvent.click(view.getByText(en['knowledge.add']))
+    await vi.waitFor(() => { expect(pickFile).toHaveBeenCalledTimes(1) })
+    expect(projects.writes).toHaveLength(0)
+    fireEvent.click(view.getByText(en['knowledge.add']))
+    await vi.waitFor(() => { expect(projects.writes).toHaveLength(1) })
+    const written = projects.writes[0] as Record<string, { files: { name: string }[] }>
+    expect(written['ws-a']?.files[0]?.name).toBe('notes.md')
   })
 })

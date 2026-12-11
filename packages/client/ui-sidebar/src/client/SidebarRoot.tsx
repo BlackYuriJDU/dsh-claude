@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import {
-  IconPanelLeftOutline16, IconPlusOutline16, IconSearchOutline16,
+  IconPanelLeftOutline16, IconPlusOutline16, IconProjectOutline16, IconSearchOutline16,
   IconSettingsOutline16, Menu, Modal, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { WorkspaceId } from '@deepseek-ai/dsh-client-runtime/client'
@@ -49,14 +49,6 @@ const stroke = {
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
 } as const
-
-const IconProjects = (
-  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-    <rect {...stroke} x="2" y="2.5" width="12" height="3.4" rx="0.9" />
-    <path {...stroke} d="M3.2 5.9v6.6A1.5 1.5 0 0 0 4.7 14h6.6a1.5 1.5 0 0 0 1.5-1.5V5.9" />
-    <path {...stroke} d="M6.3 8.6h3.4" />
-  </svg>
-)
 
 /* Filled twin four-point stars (the reference draws them solid). */
 const fill = { fill: 'currentColor', stroke: 'none' } as const
@@ -139,7 +131,8 @@ const AVATAR_COLORS = [
 function avatarColorOf(name: string): string {
   let hash = 0
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length]!
+  /* v8 ignore next -- the modulo keeps the index inside the palette */
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length] ?? AVATAR_COLORS[0]
 }
 
 /**
@@ -252,7 +245,7 @@ export function SidebarRoot({
   }, [])
 
   const navRows: readonly { id: string; label: string; icon: ReactNode; open: (() => void) | undefined }[] = [
-    { id: 'projects', label: t('nav.projects'), icon: IconProjects, open: () => { setProjectsOpen(true) } },
+    { id: 'projects', label: t('nav.projects'), icon: <IconProjectOutline16 />, open: () => { setProjectsOpen(true) } },
     { id: 'artifacts', label: t('nav.artifacts'), icon: IconArtifacts, open: () => { window.dispatchEvent(new CustomEvent(SIDEBAR_DESIGN_EVENT)) } },
     { id: 'customize', label: t('nav.customize'), icon: IconCustomize, open: undefined },
   ]
@@ -392,8 +385,9 @@ export function SidebarRoot({
               onSelect={(id) => {
                 setProfileOpen(false)
                 if (id === 'search') requestSearch()
-                else if (id === 'pt' || id === 'en') locale.set(id)
                 else if (id === 'help') window.open(HELP_URL, '_blank', 'noopener,noreferrer')
+                // Every other selectable row is a Language submenu option.
+                else locale.set(id)
               }}
               onClose={() => { setProfileOpen(false) }}
               align="start"
@@ -494,29 +488,29 @@ function ProjectsModal(props: {
       {list.length === 0
         ? <p className={css.modalEmpty}>{t('projects.empty')}</p>
         : (
-            <ul className={css.projectList}>
-              {list.map(project => (
-                <li key={project.workspaceId} className={css.projectItem}>
-                  <button type="button" className={css.projectMain} onClick={() => { connect(project.workspaceId) }}>
-                    <span className={css.projectTitle}>{project.title}</span>
-                    <span className={css.projectPath}>{project.path}</span>
+          <ul className={css.projectList}>
+            {list.map(project => (
+              <li key={project.workspaceId} className={css.projectItem}>
+                <button type="button" className={css.projectMain} onClick={() => { connect(project.workspaceId) }}>
+                  <span className={css.projectTitle}>{project.title}</span>
+                  <span className={css.projectPath}>{project.path}</span>
+                </button>
+                <Tooltip label={t('projects.openFolder')} delayMs={500}>
+                  <button
+                    type="button"
+                    className={css.iconButton}
+                    aria-label={t('projects.openFolder')}
+                    onClick={() => { void workspaces.openPath(project.path).catch(() => {}) }}
+                  >
+                    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+                      <path {...stroke} d="M2 5.2A1.2 1.2 0 0 1 3.2 4h3l1.4 1.6h5.2A1.2 1.2 0 0 1 14 6.8v4A1.2 1.2 0 0 1 12.8 12H3.2A1.2 1.2 0 0 1 2 10.8V5.2Z" />
+                    </svg>
                   </button>
-                  <Tooltip label={t('projects.openFolder')} delayMs={500}>
-                    <button
-                      type="button"
-                      className={css.iconButton}
-                      aria-label={t('projects.openFolder')}
-                      onClick={() => { void workspaces.openPath(project.path).catch(() => {}) }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-                        <path {...stroke} d="M2 5.2A1.2 1.2 0 0 1 3.2 4h3l1.4 1.6h5.2A1.2 1.2 0 0 1 14 6.8v4A1.2 1.2 0 0 1 12.8 12H3.2A1.2 1.2 0 0 1 2 10.8V5.2Z" />
-                      </svg>
-                    </button>
-                  </Tooltip>
-                </li>
-              ))}
-            </ul>
-          )}
+                </Tooltip>
+              </li>
+            ))}
+          </ul>
+        )}
       {error === null ? null : <p className={css.modalError} role="alert">{error}</p>}
       <div className={css.modalActions}>
         <button type="button" className={css.modalPrimary} disabled={creating} onClick={() => { void createProject() }}>

@@ -5,14 +5,18 @@
  * TSX compilation and the user-facing memory-list interactions; the scope
  * fake records writes the way the real durable scope would.
  */
-import { describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render } from '@testing-library/react'
 import type {
   SettingsScope, SettingsScopeSnapshot,
 } from '@deepseek-ai/dsh-client-runtime/client'
 import { MemorySection } from '@deepseek-ai/dsh-client-ui-memory/src/client/MemorySection.tsx'
 import type { MemoryScopeSection } from '@deepseek-ai/dsh-client-ui-memory/src/client/MemorySection.tsx'
 import { en } from '@deepseek-ai/dsh-client-ui-memory/src/client/locales.ts'
+// Type-only: pulls the package's LocaleNamespaceMap merge so the `t` seat types.
+import type {} from '@deepseek-ai/dsh-client-ui-memory/src/client/index.ts'
+
+type MemoryItems = NonNullable<MemoryScopeSection['memories']>
 
 /** Minimal SettingsScope fake over a mutable section (snapshot cached per write). */
 function scopeOf(initial: MemoryScopeSection): SettingsScope<MemoryScopeSection> & { writes: unknown[] } {
@@ -27,7 +31,7 @@ function scopeOf(initial: MemoryScopeSection): SettingsScope<MemoryScopeSection>
     subscribe: (listener) => { listeners.add(listener); return () => { listeners.delete(listener) } },
     set: (_field, next) => {
       writes.push(next)
-      snap = { ...snap, value: { memories: next as MemoryScopeSection['memories'] } }
+      snap = { ...snap, value: { memories: next as MemoryItems } }
       for (const fn of [...listeners]) fn()
       return Promise.resolve()
     },
@@ -38,7 +42,8 @@ function scopeOf(initial: MemoryScopeSection): SettingsScope<MemoryScopeSection>
 function mountSection(initial: MemoryScopeSection) {
   const memory = scopeOf(initial)
   const t = ((key: keyof typeof en) => en[key]) as never
-  const utils = render(<MemorySection memory={memory} t={t} />)
+  const utils = render(<MemorySection memory={memory} t={t} close={() => {}}
+    useSessions={(() => { throw new Error('unused') })} useWorkspaces={(() => { throw new Error('unused') })} />)
   return { memory, ...utils }
 }
 
@@ -101,6 +106,30 @@ describe('MemorySection', () => {
     fireEvent.change(getByDisplayValue('vai sumir'), { target: { value: '   ' } })
     fireEvent.click(getByText(en['edit.save']))
     expect(memory.writes).toEqual([[]])
+    cleanup()
+  })
+
+  it('edits one memory among several and leaves the others untouched', () => {
+    const { memory, getAllByText, getByDisplayValue } = mountSection({
+      memories: [{ id: 'm1', text: 'primeira' }, { id: 'm2', text: 'segunda' }],
+    })
+    fireEvent.click(getAllByText(en['edit'])[1]!)
+    fireEvent.change(getByDisplayValue('segunda'), { target: { value: 'segunda editada' } })
+    fireEvent.click(getAllByText(en['edit.save'])[0]!)
+    expect(memory.writes).toEqual([[{ id: 'm1', text: 'primeira' }, { id: 'm2', text: 'segunda editada' }]])
+    cleanup()
+  })
+
+  it('opens the editor on double click and cancels without writing', () => {
+    const { memory, getByText, queryByDisplayValue } = mountSection({
+      memories: [{ id: 'm1', text: 'duplo clique' }],
+    })
+    fireEvent.doubleClick(getByText('duplo clique'))
+    expect(queryByDisplayValue('duplo clique')).toBeTruthy()
+    fireEvent.click(getByText(en['edit.cancel']))
+    expect(queryByDisplayValue('duplo clique')).toBeNull()
+    expect(getByText('duplo clique')).toBeTruthy()
+    expect(memory.writes).toEqual([])
     cleanup()
   })
 })

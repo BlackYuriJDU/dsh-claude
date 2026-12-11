@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/bug-fix/2026-11-12-trajectory-view-return-to-chat.md
+2026-11-12-trajectory-view-return-to-chat.md: 8eedb03f2ea6cb6f04767ae872b019dfed369055
+2026-11-12-trajectory-view-return-to-chat.zh.md: b780a0a6ff63907b64477b1681b118c8b5be62b6

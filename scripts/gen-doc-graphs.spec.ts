@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { collectPackageSources, EventRelationCollector } from './gen-doc-graphs.ts'
+import { collectPackageSources, EventRelationCollector, parseExampleCordisText } from './gen-doc-graphs.ts'
 import { TypeScriptProject } from './ts-project.ts'
 
 const FIXTURE: Record<string, string> = {
@@ -94,5 +94,41 @@ describe('event relation call-site indexing', () => {
     // pkgc alone: the script helper is the first demand, so a wrongly passing
     // proof would index helper.ts only and lose the caller.ts call site.
     expect(dispatchersOf(['pkgc'], 'pkgc/script-event')).toEqual(['pkgc'])
+  })
+})
+
+describe('parseExampleCordisText', () => {
+  it('reads each row\'s own name and ignores names nested in its config', () => {
+    const text = [
+      'plugins:',
+      '  - id: session',
+      '    name: \'@deepseek-ai/dsh-session\'',
+      '  insert:',
+      '    - id: permission',
+      '      name: \'@deepseek-ai/dsh-permission-presets\'',
+      '      config:',
+      '        presets:',
+      '          danger-full-access:',
+      '            name: danger-full-access',
+      '    - id: unnamed',
+      '      config:',
+      '        name: nested-only',
+      '',
+    ].join('\n')
+    expect(parseExampleCordisText(text)).toEqual([
+      { id: 'session', name: '@deepseek-ai/dsh-session' },
+      { id: 'permission', name: '@deepseek-ai/dsh-permission-presets' },
+    ])
+  })
+
+  it('aligns fields with the id column when several spaces follow the dash', () => {
+    const text = [
+      '-   id: example',
+      '    name: module',
+      '    config:',
+      '      name: nested-only',
+      '',
+    ].join('\n')
+    expect(parseExampleCordisText(text)).toEqual([{ id: 'example', name: 'module' }])
   })
 })

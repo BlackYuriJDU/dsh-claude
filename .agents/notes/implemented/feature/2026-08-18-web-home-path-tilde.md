@@ -16,7 +16,7 @@ Workspace hover cards and Tool call summaries showed full POSIX home paths. Thos
 
 `ui-tool` and `ui-workspace` inject `connection.hostDescription` at their own slot registrations. ChatView does not grow a Host-description hook. The field is required on `ConnectionHandle`; test fakes supply a source whose snapshot may be undefined before connect.
 
-The fixture Host home is `/home/fixture`. A second fixture Workspace at `/home/fixture/Documents/project` lets assembled replay hover `~/Documents/project` without moving the existing `/tmp/fixture` account. TerminalBlock's own prompt-label collapse is unchanged.
+The fixture Host home is `/home/fixture`. A second fixture Workspace sits at `/home/fixture/Documents/project` beside the existing `/tmp/fixture` account; the dshc fork renders no Workspace row for an assembled replay to hover. TerminalBlock's own prompt-label collapse is unchanged.
 
 ## Alternatives considered
 
@@ -34,4 +34,4 @@ POSIX home-rooted Workspace hover paths and leftover Tool path summaries display
 
 ## Testing
 
-Package tests cover `abbreviateHomePath`, `toolRowModel` / `readCardModel` home abbreviation, Workspace hover display versus copy, and `host.describe` schema plus live `homedir()`. Assembled replay `apps/web/tests/home-path-tilde.snapshot.ts` hovers the fixture home-descendant Workspace. Product-GUI PRs still record a real-browser GIF of the hover card.
+Package tests cover `abbreviateHomePath`, `toolRowModel` / `readCardModel` home abbreviation, Workspace hover display versus copy, and `host.describe` schema plus live `homedir()`. The dshc fork lists Sessions flat, so its assembled app renders no Workspace row to hover and carries no assembled replay of the card; the package tests above own the coverage.
