@@ -7,7 +7,7 @@
  * are all exercised through the real `confine()` path.
  */
 
-import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -19,7 +19,7 @@ import {
   LocalSandboxProvider,
 } from '@deepseek-ai/dsh-sandbox-local'
 import type { Config } from '@deepseek-ai/dsh-sandbox-local'
-import { bwrapProfileArgs, landlockProfileArgs, seatbeltProfileArgs } from '../src/profiles.ts'
+import { CREDENTIAL_HOME_PATHS, bwrapProfileArgs, hiddenCredentialPaths, landlockProfileArgs, seatbeltProfileArgs } from '../src/profiles.ts'
 
 const RO: SandboxPolicy = { mode: 'read-only', workspaceRoot: '/ws' }
 const WW: SandboxPolicy = { mode: 'workspace-write', workspaceRoot: '/ws' }
@@ -61,15 +61,49 @@ function fakeSeatbeltExec(status: number): string {
 /** The seatbelt read-only profile — every seatbelt profile starts with these forms. */
 const SEATBELT_RO_PROFILE = '(version 1) (allow default) (deny file-write*) (allow file-write* (literal "/dev/null"))'
 
+/** Home the seatbelt credential denials resolve against in these tests. */
+const HOME = '/home/u'
+
+/** The forms every seatbelt profile ends with: credential reads and outbound IP denied. */
+const SEATBELT_CONFINEMENT = `(deny file-read* ${CREDENTIAL_HOME_PATHS.map(entry => `(subpath "${HOME}/${entry}")`).join(' ')}) (deny network-outbound (remote ip "*:*"))`
+
 describe('profile dialects', () => {
-  it('bwrap read-only: whole tree read-only with fresh /dev and private PID-scoped /proc, no writable mounts', () => {
-    expect(bwrapProfileArgs(RO)).toEqual(['--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--proc', '/proc', '--die-with-parent'])
+  it('bwrap read-only: whole tree read-only with fresh /dev, private PID-scoped /proc and no network, no writable mounts', () => {
+    expect(bwrapProfileArgs(RO, [])).toEqual(['--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--unshare-net', '--proc', '/proc', '--die-with-parent'])
   })
 
   it('bwrap workspace-write: adds an ephemeral /tmp and rebinds the workspace root', () => {
-    expect(bwrapProfileArgs(WW)).toEqual([
-      '--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--proc', '/proc', '--die-with-parent',
+    expect(bwrapProfileArgs(WW, [])).toEqual([
+      '--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--unshare-net', '--proc', '/proc', '--die-with-parent',
       '--tmpfs', '/tmp', '--bind', '/ws', '/ws',
+    ])
+  })
+
+  it('bwrap covers credential directories with tmpfs and credential files with /dev/null, after the workspace bind', () => {
+    const hidden = [{ path: '/home/u/.ssh', kind: 'dir' as const }, { path: '/home/u/.netrc', kind: 'file' as const }]
+    expect(bwrapProfileArgs({ mode: 'workspace-write', workspaceRoot: '/home/u' }, hidden)).toEqual([
+      '--ro-bind', '/', '/', '--dev', '/dev', '--unshare-pid', '--unshare-net', '--proc', '/proc', '--die-with-parent',
+      '--tmpfs', '/tmp', '--bind', '/home/u', '/home/u',
+      '--tmpfs', '/home/u/.ssh', '--ro-bind', '/dev/null', '/home/u/.netrc',
+    ])
+  })
+
+  it('bwrap leaves a credential path visible when it contains the workspace', () => {
+    const hidden = [{ path: '/home/u/.ssh', kind: 'dir' as const }]
+    const args = bwrapProfileArgs({ mode: 'workspace-write', workspaceRoot: '/home/u/.ssh/work' }, hidden)
+    expect(args).not.toContain('/home/u/.ssh')
+  })
+
+  it('hiddenCredentialPaths returns only existing credential dirs and files, never symlinks', () => {
+    const home = mkdtempSync(join(tmpdir(), 'dsh-cred-home-'))
+    mkdirSync(join(home, '.ssh'))
+    mkdirSync(join(home, '.config', 'gh'), { recursive: true })
+    writeFileSync(join(home, '.netrc'), 'machine example.com\n')
+    symlinkSync(join(home, '.netrc'), join(home, '.npmrc'))
+    expect(hiddenCredentialPaths(home)).toEqual([
+      { path: join(home, '.ssh'), kind: 'dir' },
+      { path: join(home, '.config', 'gh'), kind: 'dir' },
+      { path: join(home, '.netrc'), kind: 'file' },
     ])
   })
 
@@ -84,7 +118,14 @@ describe('profile dialects', () => {
   })
 
   it('seatbelt read-only: allow-default with every file write denied except the /dev/null literal', () => {
-    expect(seatbeltProfileArgs(RO)).toEqual(['-p', SEATBELT_RO_PROFILE])
+    expect(seatbeltProfileArgs(RO, HOME)).toEqual(['-p', `${SEATBELT_RO_PROFILE} ${SEATBELT_CONFINEMENT}`])
+  })
+
+  it('seatbelt denies credential reads and outbound IP traffic', () => {
+    const profile = seatbeltProfileArgs(RO, HOME)[1] as string
+    expect(profile).toContain('(deny file-read* (subpath "/home/u/.ssh")')
+    expect(profile).toContain('(subpath "/home/u/.netrc")')
+    expect(profile.endsWith('(deny network-outbound (remote ip "*:*"))')).toBe(true)
   })
 
   it('seatbelt workspace-write: one more allow for the canonicalized workspace root, /tmp, and the user temp dir', () => {
@@ -95,7 +136,7 @@ describe('profile dialects', () => {
     // where they resolve to the same directory.
     const roots = [...new Set(['/ws', realpathSync('/tmp'), realpathSync(tmpdir())])]
     const allow = `(allow file-write* ${roots.map(root => `(subpath "${root}")`).join(' ')})`
-    expect(seatbeltProfileArgs(WW)).toEqual(['-p', `${SEATBELT_RO_PROFILE} ${allow}`])
+    expect(seatbeltProfileArgs(WW, HOME)).toEqual(['-p', `${SEATBELT_RO_PROFILE} ${allow} ${SEATBELT_CONFINEMENT}`])
   })
 
   it('seatbelt workspace-write dedups a workspace root that already IS the temp dir', () => {

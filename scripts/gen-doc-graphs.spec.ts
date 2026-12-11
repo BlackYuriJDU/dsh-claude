@@ -120,4 +120,15 @@ describe('parseExampleCordisText', () => {
       { id: 'permission', name: '@deepseek-ai/dsh-permission-presets' },
     ])
   })
+
+  it('aligns fields with the id column when several spaces follow the dash', () => {
+    const text = [
+      '-   id: example',
+      '    name: module',
+      '    config:',
+      '      name: nested-only',
+      '',
+    ].join('\n')
+    expect(parseExampleCordisText(text)).toEqual([{ id: 'example', name: 'module' }])
+  })
 })

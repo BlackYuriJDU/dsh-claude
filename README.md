@@ -29,7 +29,7 @@ dshc web                          # serves http://127.0.0.1:3090
 dshc web --port 0                 # or let the OS pick a free port
 ```
 
-`dshc` is a thin launcher over the built CLI in this checkout (`apps/cli/dist/bin.js`); `DSHC_HOME` overrides the checkout path. The root package does not install the command: after the [From source](#run-from-source) steps, run it as `./bin/dshc web` from the repository root, or add `bin/` to `PATH` to type `dshc`.
+`dshc` is a thin launcher over the built CLI in this checkout (`apps/cli/lib/bin.js`); `DSHC_HOME` overrides the checkout path. The root package does not install the command: after the [From source](#run-from-source) steps, run it as `./bin/dshc web` from the repository root, or add `bin/` to `PATH` to type `dshc`.
 
 <a id="run-from-source"></a>
 
@@ -40,7 +40,7 @@ git clone https://github.com/BlackYuriJDU/dsh-claude.git
 cd dsh-claude
 pnpm install
 pnpm run build
-pnpm dsh web --port 3090
+./bin/dshc web
 ```
 
 ## Roadmap

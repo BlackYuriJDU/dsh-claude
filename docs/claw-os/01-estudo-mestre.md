@@ -2,7 +2,7 @@
 
 > **Substitui:** `dshc-estudo-mestre.md`, `claw-os-turno6-triple-check.md`, `claw-os-turno3-deepdive.md`, `claw-os-imagens-analise.md`, `claw-os-cowork-study.md`, `claw-os-responsive-analysis.md` e a parte de estudo dos protótipos.
 >
-> **Base:** `BlackYuriJDU/dsh-claude` @ `c1f0f4ec5` (24/09/2026), lido e compilado nesta sessão; checagem de fatos externos de 11/11/2026 (não versionada neste repositório; as fontes externas estão listadas na seção 9); auditoria (`02-auditoria.md`).
+> **Base:** `BlackYuriJDU/dsh-claude` @ `c1f0f4ec5` (24/09/2026), lido e compilado nesta sessão; checagem de fatos externos de 11/11/2026 (não versionada neste repositório; as fontes externas estão listadas na seção 9); auditoria ([`02-auditoria.md`](02-auditoria.md)).
 >
 > **Regra deste documento:** toda afirmação sobre o repositório cita **arquivo, pacote ou commit**. Toda afirmação externa cita fonte. O que não foi possível verificar está marcado **[verificar]**.
 

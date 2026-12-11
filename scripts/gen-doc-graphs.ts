@@ -717,10 +717,12 @@ export function parseExampleCordisText(text: string): ExamplePlugin[] {
   }
   for (const line of text.split('\n')) {
     // Top-level rows (`- id:`) and bundle-patch insert rows (`    - id:`).
-    const id = /^(\s*)-\s+id:\s+(.+?)\s*$/.exec(line)
+    // The row's fields align with its `id:` key, so the field indent is the
+    // `id:` column: the leading spaces, the dash, and the spaces after it.
+    const id = /^(\s*-\s+)id:\s+(.+?)\s*$/.exec(line)
     if (id?.[1] !== undefined && id[2] !== undefined) {
       flush()
-      current = { id: stripYamlScalar(id[2]), fieldIndent: id[1].length + 2 }
+      current = { id: stripYamlScalar(id[2]), fieldIndent: id[1].length }
       continue
     }
     // Only the plugin's own `name:` field names the module; a deeper `name:`
